@@ -1,0 +1,111 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Mi Cuenta - Sporting Club Huaraz{% endblock %}
+
+{% block activo_mi_cuenta %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Configuración de mi Cuenta</h1>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="contenedor-tabla h-100" style="padding: 24px;">
+            <h3 style="margin-bottom: 20px; color: #1e293b;">Datos del Perfil</h3>
+
+            <div class="text-center mb-4">
+                <div style="width: 90px; height: 90px; background-color: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
+                    <i class="fa-solid fa-user text-secondary" style="font-size: 40px;"></i>
+                </div>
+                <h4 style="margin: 0; font-weight: 600;">{{ request.session.usuario_nombre }}</h4>
+                <span class="badge bg-primary" style="font-size: 0.85rem; padding: 6px 12px; margin-top: 6px;">
+                    {{ request.session.usuario_rol }}
+                </span>
+            </div>
+
+            <hr style="border-color: #cbd5e1;">
+
+            <div class="mb-3">
+                <label class="form-label text-muted" style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">Nombre de Usuario (Login)</label>
+                <div class="form-control bg-light" style="cursor: not-allowed;">{{ usuario.usuario }}</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label text-muted" style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase;">ID de Usuario</label>
+                <div class="form-control bg-light" style="cursor: not-allowed;"># {{ usuario.idusuarios }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="contenedor-tabla" style="padding: 24px;">
+            <h3 style="margin-bottom: 20px; color: #1e293b;">Seguridad</h3>
+            <p class="text-muted" style="font-size: 0.9rem;">Sxddd.</p>
+
+            <form method="POST" action="">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="cambiar_password">
+
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" style="font-weight: 500;">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1">
+                                {{ field.errors|striptags }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <div class="mt-4" style="text-align: right;">
+                    <button type="submit" class="btn-primario" style="border: none; padding: 10px 24px;">
+                        <i class="fa-solid fa-shield-halved"></i> Guardar Nueva Contraseña
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const contenedor = document.getElementById('django-messages');
+        if (!contenedor) return;
+
+        let mensajes = [];
+        try {
+            mensajes = JSON.parse(contenedor.textContent);
+        } catch (e) {
+            console.error('Error al procesar mensajes:', e);
+            return;
+        }
+
+        mensajes.forEach(mensaje => {
+            Swal.fire({
+                title: mensaje.tags === 'success' ? '¡Hecho!' : 'Atención',
+                text: mensaje.texto,
+                icon: mensaje.tags === 'success' ? 'success' : 'error',
+                confirmButtonText: 'Aceptar',
+                confirmButtonColor: '#3085d6'
+            });
+        });
+    });
+</script>
+{% endif %}
+
+{% endblock %}

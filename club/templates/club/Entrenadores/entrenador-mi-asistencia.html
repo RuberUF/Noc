@@ -1,0 +1,60 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Mi Asistencia - Sporting Club Huaraz{% endblock %}
+
+{% block activo_mi_asistencia %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Mi Historial de Asistencia</h1>
+    <p class="text-mutado">Consulta el registro de tus asistencias y puntualidad en el club.</p>
+</div>
+
+<div class="contenedor-tabla" style="margin-bottom: 24px;">
+    <form method="GET" onsubmit="return false;">
+        <input
+            type="text"
+            id="buscadorMiAsistencia"
+            class="campo-busqueda"
+            placeholder="Buscar por turno o estado (Ej: Asistió, Tardanza)...">
+    </form>
+</div>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Hora de Registro</th>
+                <th>Turno / Clase</th>
+                <th>Estado</th>
+                <th>Observación</th>
+            </tr>
+        </thead>
+        <tbody id="tablaHistorialPropio">
+            {% for h in historial_asistencias %}
+            <tr>
+                <td><strong>{{ h.fecha_asistencia|date:"d/m/Y" }}</strong></td>
+                <td>{{ h.hora_asistencia|time:"H:i" }}</td>
+                <td>{{ h.fk_turnos.nom_turno|default:"General / Administrativo" }}</td>
+                <td>
+                    <span class="badge {% if 'asist' in h.fk_estado_asistencias.nom_estado|lower %}bg-success{% elif 'tard' in h.fk_estado_asistencias.nom_estado|lower %}bg-warning{% else %}bg-danger{% endif %}">
+                        {{ h.fk_estado_asistencias.nom_estado }}
+                    </span>
+                </td>
+                <td>{{ h.observacion|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: #64748b; padding: 20px;">
+                    No se han encontrado registros de asistencia para tu cuenta.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script src="{% static 'club/js/entrenadores/entrenador-mi-asistencia.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,303 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Estudiantes - Sporting Club Huaraz{% endblock %}
+
+{% block activo_estudiantes %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Lista de Estudiantes Registrados</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalEstudiante">
+        <i class="fa-solid fa-user-plus"></i>
+        Registrar Estudiante
+    </button>   
+</div>
+
+<form method="GET">
+    <input
+    type="text"
+    id="buscadorEstudiante"
+    class="campo-busqueda"
+    placeholder="Buscar estudiante por nombre o DNI..."
+>
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th style="width: 8%;">DNI</th>
+                <th style="width: 18%;">Apellidos y Nombres</th>
+                <th style="width: 10%;">F. Nacimiento</th>
+                <th style="width: 8%;">Género</th>
+                <th style="width: 15%;">Apoderado</th>
+                <th style="width: 10%;">Teléf. Apoderado</th>
+                <th style="width: 10%;">Dirección</th>
+                <th style="width: 8%;">Categoría</th>
+                <th style="width: 8%;">Estado de Pago</th>
+                <th style="width: 5%;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaEstudiantes">
+            {% for estudiante in lista_estudiantes %}
+            <tr>
+                <td>{{ estudiante.fk_personas.dni }}</td>
+                <td>{{ estudiante.fk_personas.apellido_paterno }} {{ estudiante.fk_personas.apellido_materno }}, {{ estudiante.fk_personas.nombres }}</td>
+                <td>{{ estudiante.fk_personas.fecha_nacimiento|date:"d/m/Y" }}</td>
+                <td>{{ estudiante.fk_personas.genero }}</td>
+                <td>{{ estudiante.nombres_apoderado }} {{ estudiante.apellidos_apoderado }}</td>
+                <td>{{ estudiante.telf_apoderado }}</td>
+                <td>{{ estudiante.dir_apoderado|default:"-" }}</td>
+                <td><span class="etiqueta-categoria">{{ estudiante.categoria }}</span></td>
+                <td><span style="color: #2ecc71; font-weight: 600;">{{ estudiante.estado_pago }}</span></td>
+                <td style="text-align: center; vertical-align: middle;">
+                    <div class="celda-acciones">
+                        <a href="#" class="enlace-accion editar btnEditar"
+                            data-id="{{ estudiante.idestudiantes }}"
+                            data-dni="{{ estudiante.fk_personas.dni }}"
+                            data-apellidop="{{ estudiante.fk_personas.apellido_paterno }}"
+                            data-apellidom="{{ estudiante.fk_personas.apellido_materno }}"
+                            data-nombres="{{ estudiante.fk_personas.nombres }}"
+                            data-fecha="{{ estudiante.fk_personas.fecha_nacimiento|date:'Y-m-d' }}"
+                            data-genero="{{ estudiante.fk_personas.genero }}"
+                            data-nombresap="{{ estudiante.nombres_apoderado }}"
+                            data-apellidosap="{{ estudiante.apellidos_apoderado }}"
+                            data-telefono="{{ estudiante.telf_apoderado }}"
+                            data-direccion="{{ estudiante.dir_apoderado }}"
+                            title="Editar">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </a>
+                        <a href="#"
+                            class="enlace-accion eliminar"
+                            title="Eliminar"
+                            onclick="confirmarEliminar('{{ estudiante.idestudiantes }}')">
+                            <i class="fa-solid fa-trash"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="10" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningún estudiante registrado en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL REGISTRAR ESTUDIANTE -->
+<div class="modal fade" id="modalEstudiante" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Estudiante</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label">DNI</label>
+                        <input type="text" class="form-control solo-numeros" name="dni" id="dni" 
+       maxlength="8" pattern="[0-9]{8}" placeholder="Ej. 12345678" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Paterno</label>
+                        <input type="text" class="form-control solo-letras" name="apellido_paterno" id="apellido_paterno" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Materno</label>
+                        <input type="text" class="form-control solo-letras" name="apellido_materno" id="apellido_materno" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombres</label>
+                        <input type="text" class="form-control solo-letras" name="nombres" id="nombres" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Nacimiento</label>
+                        <input type="date" class="form-control" name="fecha_nacimiento" id="fecha_nacimiento" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Género</label>
+                        <select class="form-select" name="genero" id="genero" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                        </select>
+                    </div>
+
+                    <hr>
+                    <!-- CAMPOS OPCIONALES (NO OBLIGATORIOS) -->
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombres del Apoderado</label>
+                        <input type="text" class="form-control" name="nombres_apoderado" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellidos del Apoderado</label>
+                        <input type="text" class="form-control solo-letras" name="apellidos_apoderado" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" class="form-control solo-numeros" name="telefono_apoderado" id="telefono_apoderado" 
+       maxlength="9" pattern="[0-9]{9}" placeholder="Ej. 987654321">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Dirección</label>
+                        <input type="text" class="form-control" name="direccion_apoderado">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" name="accion" value="registrar">
+                        Guardar Estudiante
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR ESTUDIANTE -->
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Estudiante</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    
+                <div class="mb-3">
+                    <label class="form-label">DNI</label>
+                    <input type="text"
+                        class="form-control solo-numeros"
+                        name="dni"
+                        id="edit_dni"
+                        maxlength="8"
+                        pattern="[0-9]{8}"
+                        placeholder="Ej. 12345678"
+                        required>
+                </div>
+
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Paterno</label>
+                        <input type="text" class="form-control solo-letras" id="edit_apellidop" name="apellido_paterno" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Materno</label>
+                        <input type="text" class="form-control solo-letras" id="edit_apellidom" name="apellido_materno" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombres</label>
+                        <input type="text" class="form-control solo-letras" id="edit_nombres" name="nombres" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Nacimiento</label>
+                        <input type="date" class="form-control" id="edit_fecha" name="fecha_nacimiento" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Género</label>
+                        <select class="form-select" name="genero" id="edit_genero" required>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                        </select>
+                    </div>
+
+                    <hr>
+                    <!-- CAMPOS OPCIONALES (NO OBLIGATORIOS) -->
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombres del Apoderado</label>
+                        <input type="text" class="form-control solo-letras" id="edit_nombreAp" name="nombres_apoderado" 
+                               pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+" 
+                               title="Solo se permiten letras">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellidos del Apoderado</label>
+                        <input type="text"
+                            class="form-control solo-letras"
+                            id="edit_apellidoAp"
+                            name="apellidos_apoderado"
+                            pattern="[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+"
+                            title="Solo se permiten letras">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" class="form-control solo-numeros" name="telefono_apoderado" id="edit_telefono" 
+       maxlength="9" pattern="[0-9]{9}" placeholder="Ej. 987654321">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Dirección</label>
+                        <input type="text" class="form-control" id="edit_direccion" name="direccion_apoderado">
+                    </div>
+
+                    <button type="submit" class="btn btn-warning" name="accion" value="editar">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-estudiantes.js' %}"></script>
+
+{% endblock %}

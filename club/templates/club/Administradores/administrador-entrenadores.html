@@ -1,0 +1,316 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static l10n %}
+
+{% block titulo %}Gestión de Entrenadores - Sporting Club Huaraz{% endblock %}
+
+{% block activo_entrenadores %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Lista de Entrenadores Registrados</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalEntrenador">
+        <i class="fa-solid fa-user-plus"></i>
+        Registrar Entrenador
+    </button>   
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+    type="text"
+    id="buscadorEntrenador"
+    class="campo-busqueda"
+    placeholder="Buscar entrenador por nombre o DNI..."
+>
+</form>
+<br>
+<div class="entrenadores-grid" id="tablaEntrenadores">
+    {% for entrenador in lista_entrenadores %}
+    <article class="tarjeta-entrenador" data-busqueda="{{ entrenador.fk_personas.dni }} {{ entrenador.fk_personas.nombres }} {{ entrenador.fk_personas.apellido_paterno }} {{ entrenador.fk_personas.apellido_materno }} {{ entrenador.fk_deportes.nom_deporte }}">
+        {% if entrenador.foto_entrenador_url %}<img class="foto-entrenador" src="{% if '://' in entrenador.foto_entrenador_url %}{{ entrenador.foto_entrenador_url }}{% else %}/media/{{ entrenador.foto_entrenador_url }}{% endif %}" alt="Foto de {{ entrenador.fk_personas.nombres }}">{% else %}<div class="foto-entrenador foto-vacia" aria-label="Sin fotografía"><i class="fa-solid fa-user"></i></div>{% endif %}
+        <h3>{{ entrenador.fk_personas.nombres }} {{ entrenador.fk_personas.apellido_paterno }} {{ entrenador.fk_personas.apellido_materno }}</h3>
+        <p>{{ entrenador.fk_deportes.nom_deporte }} · DNI {{ entrenador.fk_personas.dni }}</p>
+        <p><i class="fa-regular fa-calendar"></i> Nacimiento: {{ entrenador.fk_personas.fecha_nacimiento|date:'d/m/Y' }} · <i class="fa-solid fa-venus-mars"></i> {{ entrenador.fk_personas.genero }}</p>
+        <p>{{ entrenador.telf_entrenador }} · Sueldo base S/. {{ entrenador.sueldo_base }}</p>
+        <div class="celda-acciones">
+            <a href="#" class="enlace-accion editar btnEditar" onclick="cargarEntrenadorEditar(this); return false;" data-id="{{ entrenador.identrenadores }}" data-dni="{{ entrenador.fk_personas.dni }}" data-apellidop="{{ entrenador.fk_personas.apellido_paterno }}" data-apellidom="{{ entrenador.fk_personas.apellido_materno }}" data-nombres="{{ entrenador.fk_personas.nombres }}" data-fecha="{{ entrenador.fk_personas.fecha_nacimiento|date:'Y-m-d' }}" data-genero="{{ entrenador.fk_personas.genero }}" data-telefono="{{ entrenador.telf_entrenador }}" data-url="{{ entrenador.foto_entrenador_url }}" data-deporte="{{ entrenador.fk_deportes.iddeportes }}" data-sueldo="{{ entrenador.sueldo_base|unlocalize }}" title="Editar"><i class="fa-solid fa-pen-to-square"></i></a>
+            <a href="#" class="enlace-accion eliminar" onclick="confirmarEliminar('{{ entrenador.identrenadores }}')"><i class="fa-solid fa-trash"></i></a>
+        </div>
+    </article>
+    {% empty %}<p>No hay entrenadores registrados.</p>{% endfor %}
+</div>
+<p id="sinResultadosEntrenadores" hidden class="text-muted">No se encontraron entrenadores con ese criterio.</p>
+<style>.entrenadores-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;align-items:stretch}.tarjeta-entrenador{display:flex;flex-direction:column;align-items:center;min-width:0;padding:22px;text-align:center;background:#fff;border-radius:14px;box-shadow:0 3px 14px #0f172a12}.tarjeta-entrenador p{margin:.35rem 0;overflow-wrap:anywhere}.tarjeta-entrenador .celda-acciones{margin-top:auto;padding-top:12px}.foto-entrenador{width:104px;height:104px;border-radius:50%;object-fit:cover;margin:0 auto 12px}.foto-vacia{display:grid;place-items:center;background:#e2e8f0;color:#64748b;font-size:38px}</style>
+{# tabla anterior #}
+<div class="d-none">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>DNI</th>
+                <th>Apellidos y Nombres</th>
+                <th>F. Nacimiento</th>
+                <th>Género</th>
+                <th>Teléfono</th>
+                <th>Foto URL</th>
+                <th>Deporte</th>
+                <th>Sueldo base</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaEntrenadoresAntiguo">
+            {% for entrenador in lista_entrenadores %}
+            <tr>
+                <td>{{ entrenador.fk_personas.dni }}</td>
+                <td>{{ entrenador.fk_personas.apellido_paterno }} {{ entrenador.fk_personas.apellido_materno }}, {{ entrenador.fk_personas.nombres }}</td>
+                <td>{{ entrenador.fk_personas.fecha_nacimiento|date:"d/m/Y" }}</td>
+                <td>{{ entrenador.fk_personas.genero }}</td>
+
+                <td>{{ entrenador.telf_entrenador }}</td>
+                <td>{{ entrenador.foto_entrenador_url }}</td>
+                <td>{{ entrenador.fk_deportes.nom_deporte }}</td>
+                <td>{{ entrenador.sueldo_base }}</td>
+
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ entrenador.identrenadores }}"
+                        data-dni="{{ entrenador.fk_personas.dni }}"
+                        data-apellidop="{{ entrenador.fk_personas.apellido_paterno }}"
+                        data-apellidom="{{ entrenador.fk_personas.apellido_materno }}"
+                        data-nombres="{{ entrenador.fk_personas.nombres }}"
+                        data-fecha="{{ entrenador.fk_personas.fecha_nacimiento|date:'Y-m-d' }}"
+                        data-genero="{{ entrenador.fk_personas.genero }}"
+                        data-telefono="{{ entrenador.telf_entrenador }}"
+                        data-url="{{ entrenador.foto_entrenador_url }}"
+                        data-deporte="{{ entrenador.fk_deportes.iddeportes }}"
+                        data-sueldo="{{ entrenador.sueldo_base|unlocalize }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ entrenador.identrenadores }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningún entrenador registrado en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL REGISTRAR ENTRENADOR -->
+<div class="modal fade" id="modalEntrenador" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Entrenador</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="mb-3">
+                        <label class="form-label">DNI</label>
+                        <input type="text" class="form-control solo-numeros" name="dni" id="dni" 
+                               maxlength="8" pattern="[0-9]{8}" 
+                               title="El DNI debe contener exactamente 8 números" 
+                               placeholder="Ej. 12345678" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Paterno</label>
+                        <input type="text" class="form-control solo-letras" name="apellido_paterno" id="apellido_paterno" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Materno</label>
+                        <input type="text" class="form-control solo-letras" name="apellido_materno" id="apellido_materno" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombres</label>
+                        <input type="text" class="form-control solo-letras" name="nombres" id="nombres" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Nacimiento</label>
+                        <input type="date" class="form-control" name="fecha_nacimiento" id="fecha_nacimiento" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Género</label>
+                        <select class="form-select" name="genero" id="genero" required>
+                            <option value="" disabled selected>Seleccione...</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Deporte a enseñar</label>
+                        <select name="deporte" class="form-select" required>
+                            <option value="">Seleccione un deporte</option>
+                            {% for d in lista_deportes %}
+                                <option value="{{ d.iddeportes }}">
+                                    {{ d.nom_deporte }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Sueldo Base</label>
+                        <input type="number" class="form-control" name="sueldo_base" id="sueldo_base" 
+                               step="0.01" min="0" placeholder="Ej. 1500.00" required>
+                    </div>
+
+                    <hr>
+                    <!-- CAMPOS OPCIONALES (NO OBLIGATORIOS) -->
+
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono Entrenador</label>
+                        <input type="text" class="form-control solo-numeros" name="telefono_entrenador" id="telefono_entrenador" 
+                               maxlength="9" pattern="[0-9]{9}" 
+                               title="El teléfono debe contener 9 números" placeholder="Ej. 987654321">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fotografía</label>
+                        <input type="file" class="form-control" name="foto_entrenador" accept="image/*">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" name="accion" value="registrar">
+                        Guardar Entrenador
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR ENTRENADOR -->
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Entrenador</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label class="form-label">DNI</label>
+                        <input type="text" class="form-control solo-numeros" id="edit_dni" name="dni" 
+                               maxlength="8" pattern="[0-9]{8}" 
+                               title="El DNI debe contener exactamente 8 números" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Paterno</label>
+                        <input type="text" class="form-control solo-letras" id="edit_apellidop" name="apellido_paterno" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Apellido Materno</label>
+                        <input type="text" class="form-control solo-letras" id="edit_apellidom" name="apellido_materno" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombres</label>
+                        <input type="text" class="form-control solo-letras" id="edit_nombres" name="nombres" 
+                               title="Solo se permiten letras" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Nacimiento</label>
+                        <input type="date" class="form-control" id="edit_fecha" name="fecha_nacimiento" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Género</label>
+                        <select class="form-select" name="genero" id="edit_genero" required>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Deporte a enseñar</label>
+                        <select name="deporte" id="edit_deporte" class="form-select" required>
+                            <option value="">Seleccione un deporte (Opcional)</option>
+                            {% for d in lista_deportes %}
+                                <option value="{{ d.iddeportes }}">
+                                    {{ d.nom_deporte }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Sueldo Base</label>
+                        <input type="number" class="form-control" id="edit_sueldo" name="sueldo_base" 
+                               step="0.01" min="0" required>
+                    </div>
+
+                    <hr>
+                    <!-- CAMPOS OPCIONALES (NO OBLIGATORIOS) -->
+
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" class="form-control solo-numeros" id="edit_telefono" name="telefono_entrenador" 
+                               maxlength="9" pattern="[0-9]{9}" 
+                               title="El teléfono debe contener 9 números">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fotografía (opcional, se conserva la actual si no eliges otra)</label>
+                        <div id="fotoActualEntrenador" class="mb-2" hidden><img id="vistaPreviaFotoEntrenador" alt="Fotografía actual" style="width:100px;height:100px;object-fit:cover;border-radius:50%"><div class="small text-muted">Fotografía actual</div></div>
+                        <input type="file" class="form-control" id="edit_url" name="foto_entrenador" accept="image/*">
+                    </div>
+
+                    <button type="submit" class="btn btn-warning" name="accion" value="editar">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-entrenadores.js' %}?v=20261109-6"></script>
+
+{% endblock %}

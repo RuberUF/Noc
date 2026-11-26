@@ -1,0 +1,161 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Asignación Material - Deporte - Sporting Club Huaraz{% endblock %}
+
+{% block activo_material_deporte %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Asignación de Materiales a Deportes</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalAsignacion">
+        <i class="fa-solid fa-shuffle"></i>
+        Asignar Material
+    </button>
+</div>
+
+<form method="GET">
+    <input
+        type="text"
+        id="buscadorAsignacion"
+        class="campo-busqueda"
+        placeholder="Buscar por deporte o material...">
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Deporte</th>
+                <th>Material</th>
+                <th>Cantidad disponible</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaAsignaciones">
+            {% for asignacion in lista_asignaciones %}
+            <tr>
+                <td><strong>{{ asignacion.fk_deportes.nom_deporte }}</strong></td>
+                <td>{{ asignacion.fk_materiales.nom_material }}</td>
+                <td>{{ asignacion.fk_materiales.cant_material }}</td>
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ asignacion.iddetalle_deporte_material }}"
+                        data-deporte="{{ asignacion.fk_deportes.iddeportes }}"
+                        data-material="{{ asignacion.fk_materiales.idmateriales }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ asignacion.iddetalle_deporte_material }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ninguna asignación registrada actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalAsignacion" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Asignar Material a Deporte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Deporte</label>
+                        <select class="form-control" name="fk_deportes" required>
+                            <option value="" disabled selected>Seleccione un deporte</option>
+                            {% for deporte in lista_deportes %}
+                            <option value="{{ deporte.iddeportes }}">{{ deporte.nom_deporte }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Material</label>
+                        <select class="form-control" name="fk_materiales" required>
+                            <option value="" disabled selected>Seleccione un material</option>
+                            {% for material in lista_materiales %}
+                            <option value="{{ material.idmateriales }}">{{ material.nom_material }} (Stock: {{ material.cant_material }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" name="accion" value="registrar">
+                        Guardar Asignación
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Asignación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Deporte</label>
+                        <select class="form-control" id="edit_deporte" name="fk_deportes" required>
+                            {% for deporte in lista_deportes %}
+                            <option value="{{ deporte.iddeportes }}">{{ deporte.nom_deporte }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label>Material</label>
+                        <select class="form-control" id="edit_material" name="fk_materiales" required>
+                            {% for material in lista_materiales %}
+                            <option value="{{ material.idmateriales }}">{{ material.nom_material }} (Stock: {{ material.cant_material }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-material-deporte.js' %}"></script>
+{% endblock %}

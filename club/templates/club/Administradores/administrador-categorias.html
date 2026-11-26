@@ -1,0 +1,176 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Categorias - Sporting Club Huaraz{% endblock %}
+
+{% block activo_categorias %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Lista de Categorias Registradas</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalCategoria">
+        <i class="fa-solid fa-user-plus"></i>
+        Registrar Categoria
+    </button>   
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+        type="text"
+        id="buscadorCategoria"
+        class="campo-busqueda"
+        placeholder="Buscar categoria por nombre..."
+    >
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Nombre categoria</th>
+                <th>Edad minima</th>
+                <th>Edad máxima</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaCategorias">
+            {% for categoria in lista_categorias %}
+            <tr>
+                <td>{{ categoria.nom_categoria }}</td>
+                <td>{{ categoria.edad_min }}</td>
+                <td>{{ categoria.edad_max }}</td>
+
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ categoria.idcategorias }}"
+                        data-nom_categoria="{{ categoria.nom_categoria }}"
+                        data-edad_min="{{ categoria.edad_min }}"
+                        data-edad_max="{{ categoria.edad_max }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ categoria.idcategorias }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningúna categoria registrada en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalCategoria" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Categoria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="registrar">
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombre Categoria</label>
+                        <input type="text" class="form-control" name="categoria" id="categoria" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Edad mínima</label>
+                        <input type="number"
+                            class="form-control"
+                            name="edad_minima"
+                            id="edad_minima"
+                            min="0"
+                            step="1"
+                            required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Edad máxima</label>
+                        <input type="number"
+                            class="form-control"
+                            name="edad_maxima"
+                            id="edad_maxima"
+                            min="0"
+                            step="1"
+                            required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Guardar Categoria
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Categoria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Nombre Categoria</label>
+                        <input type="text" class="form-control" id="edit_categoria" name="categoria" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Edad minima</label>
+                        <input type="number" class="form-control" id="edit_edadmin" name="edad_minima">
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Edad máxima</label>
+                        <input type="number" class="form-control" id="edit_edadmax" name="edad_maxima">
+                    </div>
+
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-categorias.js' %}"></script>
+
+{% endblock %}

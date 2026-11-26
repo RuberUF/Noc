@@ -1,0 +1,45 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Configuración Visual - Sporting Club Huaraz{% endblock %}
+{% block activo_configuraciones %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Personalización del Sistema</h1>
+    <p style="color: #64748b;">Elige la apariencia visual con la que prefieres trabajar en tu panel de administración.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <div class="card shadow-sm border-0 p-4" style="background: #fff; border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3" style="color: #1e293b;">
+                <i class="fa-solid fa-palette text-primary"></i> Temas de la Interfaz
+            </h5>
+            <p class="text-muted small">Haz clic en cualquiera de las opciones para cambiar el aspecto de todo el sistema al instante.</p>
+            
+            <div class="d-flex gap-3 mt-4 flex-wrap">
+                <button type="button" class="btn btn-outline-dark flex-grow-1 p-4 btn-tema" data-tema="claro" style="border-radius: 8px;">
+                    <i class="fa-solid fa-sun fa-2x d-block mb-2 text-warning"></i>
+                    <strong>Modo Claro</strong>
+                    <span class="d-block text-muted small mt-1">Azul institucional estándar</span>
+                </button>
+                
+                <button type="button" class="btn btn-outline-dark flex-grow-1 p-4 btn-tema" data-tema="oscuro" style="border-radius: 8px;">
+                    <i class="fa-solid fa-moon fa-2x d-block mb-2 text-info"></i>
+                    <strong>Modo Oscuro</strong>
+                    <span class="d-block text-muted small mt-1">Ideal para entornos con poca luz</span>
+                </button>
+                
+                <button type="button" class="btn btn-outline-dark flex-grow-1 p-4 btn-tema" data-tema="aesthetic" style="border-radius: 8px;">
+                    <i class="fa-solid fa-wand-magic-sparkles fa-2x d-block mb-2 text-primary"></i>
+                    <strong>Estilo Minimalista</strong>
+                    <span class="d-block text-muted small mt-1">Gris cenizo y estética limpia</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'club/js/entrenadores/entrenador-configuraciones.js' %}"></script>
+{% endblock %}

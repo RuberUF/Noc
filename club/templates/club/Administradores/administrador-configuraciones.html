@@ -1,0 +1,29 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Configuraciones - Sporting Club Huaraz{% endblock %}
+
+{% block activo_configuraciones %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Configuraciones del Sistema</h1>
+</div>
+<br>
+<div class="contenedor-tabla" style="padding: 20px;">
+    <p style="color: #64748b; text-align: center;">Módulo de Configuraciones en construcción <br> Por favor instalar Ubuntu para nuevas actualizaciones</p>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+{% endblock %}

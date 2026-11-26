@@ -1,0 +1,243 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Periodos - Sporting Club Huaraz{% endblock %}
+
+{% block activo_periodos %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Gestión de Periodos Académicos</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalPeriodo">
+        <i class="fa-solid fa-calendar-plus"></i>
+        Registrar Periodo
+    </button> 
+</div>
+
+<form method="GET">
+    <input
+        type="text"
+        id="buscadorPeriodo"
+        class="campo-busqueda"
+        placeholder="Buscar periodo por nombre...">
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Nombre del Periodo</th>
+                <th>Fecha Inicio</th>
+                <th>Fecha Fin</th>
+                <th>Turnos del periodo</th>
+                <th>Costo Matrícula</th>
+                <th>Costo Mensualidad</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaPeriodos">
+            {% for periodo in lista_periodos %}
+            <tr>
+                <td><strong>{{ periodo.nom_periodo }}</strong></td>
+                <td>{{ periodo.fecha_inicio|date:"d/m/Y" }}</td>
+                <td>{{ periodo.fecha_fin|date:"d/m/Y" }}</td>
+                <td>{% for turno in periodo.turnos_set.all %}<div><strong>{{ turno.nom_turno }}</strong> · {{ turno.fk_deportes.nom_deporte }} · {{ turno.dias_turno }} · {{ turno.horario_inic|time:"H:i" }}–{{ turno.horario_fin|time:"H:i" }}</div>{% empty %}<span class="text-muted">Sin turnos asignados</span>{% endfor %}</td>
+                <td>S/ {{ periodo.costo_matricula|floatformat:2 }}</td>
+                <td>S/ {{ periodo.costo_mensualidad|floatformat:2 }}</td>
+                <td class="celda-acciones">
+                    <a href="#"
+                        class="enlace-accion editar btnEditar"
+                        data-id="{{ periodo.idperiodos }}"
+                        data-nombre="{{ periodo.nom_periodo }}"
+                        data-inicio="{{ periodo.fecha_inicio|date:'Y-m-d' }}"
+                        data-fin="{{ periodo.fecha_fin|date:'Y-m-d' }}"
+                        data-costo-matricula="{{ periodo.costo_matricula|stringformat:'.2f' }}"
+                        data-costo-mensualidad="{{ periodo.costo_mensualidad|stringformat:'.2f' }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ periodo.idperiodos }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningún periodo registrado actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalPeriodo" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Periodo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Periodo</label>
+                        <input type="text" class="form-control" name="nom_periodo" required placeholder="Ej: Verano 2026">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Inicio</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="fecha_inicio"
+                            name="fecha_inicio"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Fin</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="fecha_fin"
+                            name="fecha_fin"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Costo de Matrícula (S/)</label>
+                        <input
+                            type="number"
+                            class="form-control"
+                            name="costo_matricula"
+                            min="0"
+                            step="0.01"
+                            value="0.00"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Costo de Mensualidad (S/)</label>
+                        <input
+                            type="number"
+                            class="form-control"
+                            name="costo_mensualidad"
+                            min="0"
+                            step="0.01"
+                            value="0.00"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" name="accion" value="registrar">
+                        Guardar Periodo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Periodo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Nombre del Periodo</label>
+                        <input type="text" class="form-control" id="edit_nombre" name="nom_periodo" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label>Fecha de Inicio</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="edit_inicio"
+                            name="fecha_inicio"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Fecha de Fin</label>
+                        <input
+                            type="date"
+                            class="form-control"
+                            id="edit_fin"
+                            name="fecha_fin"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Costo de Matrícula (S/)</label>
+                        <input
+                            type="number"
+                            class="form-control"
+                            id="edit_costo_matricula"
+                            name="costo_matricula"
+                            min="0"
+                            step="0.01"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label>Costo de Mensualidad (S/)</label>
+                        <input
+                            type="number"
+                            class="form-control"
+                            id="edit_costo_mensualidad"
+                            name="costo_mensualidad"
+                            min="0"
+                            step="0.01"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-periodos.js' %}"></script>
+{% endblock %}

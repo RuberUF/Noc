@@ -1,0 +1,61 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Mis Honorarios - Sporting Club Huaraz{% endblock %}
+
+{% block activo_pagos %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina" style="display: flex; justify-content: space-between; align-items: center; wrap: wrap; gap: 15px;">
+    <div>
+        <h1>Mis Honorarios y Pagos</h1>
+        <p class="text-mutado">Visualiza de forma detallada tus boletas de pago emitidas y tu sueldo base.</p>
+    </div>
+    <!-- Tarjeta informativa del Sueldo Fijo Contractual -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px 20px; border-radius: 8px; text-align: right;">
+        <span style="font-size: 0.85rem; color: #64748b; font-weight: 500; display: block; text-transform: uppercase;">Sueldo Base Mensual</span>
+        <strong style="font-size: 1.4rem; color: #0f172a;">S/ {{ entrenador.sueldo_base }}</strong>
+    </div>
+</div>
+
+<div class="contenedor-tabla" style="margin-bottom: 24px;">
+    <form method="GET" onsubmit="return false;">
+        <input
+            type="text"
+            id="buscadorMisHonorarios"
+            class="campo-busqueda"
+            placeholder="Buscar por N° de boleta electrónica o método de pago...">
+    </form>
+</div>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>N° Boleta Electrónica</th>
+                <th>Fecha de Pago</th>
+                <th>Método de Pago</th>
+                <th>Monto Percibido</th>
+            </tr>
+        </thead>
+        <tbody id="tablaMisHonorarios">
+            {% for p in mis_pagos %}
+            <tr>
+                <td><strong>{{ p.nro_boletae }}</strong></td>
+                <td>{{ p.fecha_pago|date:"d/m/Y H:i" }}</td>
+                <td><span class="badge bg-secondary" style="background-color: #64748b;">{{ p.fk_tipo_pago }}</span></td>
+                <td><span style="color: #10b981; font-weight: 600;">S/ {{ p.monto_pago }}</span></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 20px;">
+                    No se registran boletas de pago emitidas en tu historial.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script src="{% static 'club/js/entrenadores/entrenador-mis-honorarios.js' %}"></script>
+{% endblock %}

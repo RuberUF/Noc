@@ -1,0 +1,98 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Mi Panel de Control - Sporting Club Huaraz{% endblock %}
+
+{% block activo_dashboard %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Mi Panel de Control (Docente)</h1>
+    <p style="color: #64748b;">Seguimiento de alumnos a cargo, asistencias generales y estado de honorarios.</p>
+</div>
+
+<!-- SECCIÓN DE TARJETAS INDICADORAS -->
+<div class="row mb-4">
+    <!-- Tarjeta Alumnos a Cargo -->
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #3b82f6 !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Alumnos Asignados</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #1e293b;">{{ total_alumnos_cargo }}</h2>
+                </div>
+                <div style="background: #eff6ff; color: #3b82f6; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-user-graduate fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Turnos/Clases -->
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #a855f7 !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Mis Turnos Semanales</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #1e293b;">{{ total_turnos_asignados }}</h2>
+                </div>
+                <div style="background: #f3e8ff; color: #a855f7; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-business-time fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Mis Honorarios Percibidos -->
+    <div class="col-md-4 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #22c55e !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Honorarios Cobrados (Año)</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #22c55e;">S/. {{ mis_honorarios_totales|floatformat:2 }}</h2>
+                </div>
+                <div style="background: #f0fdf4; color: #22c55e; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-money-check-dollar fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SECCIÓN DE GRÁFICOS -->
+<div class="row">
+    <!-- Gráfico de Rendimiento de Asistencia -->
+    <div class="col-md-8 mb-4">
+        <div class="card shadow-sm border-0 p-4" style="background: #fff; border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3" style="color: #1e293b;"><i class="fa-solid fa-calendar-check text-success"></i> Volumen de Asistencia de mis Alumnos</h5>
+            <div style="position: relative; height:320px;">
+                <canvas id="graficoAsistenciaAlumnos"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico Circular / Distribución de Categorías -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm border-0 p-4" style="background: #fff; border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3" style="color: #1e293b;"><i class="fa-solid fa-chart-pie text-primary"></i> Distribución por Categorías</h5>
+            <div style="position: relative; height:320px;">
+                <canvas id="graficoCategoriasProfesor"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DATA BRIDGE -->
+<script>
+    window.entrenadorDashboardData = {
+        meses: {{ grafico_meses|safe }},
+        asistencias: {{ grafico_asistencias|safe }},
+        labelsCategorias: {{ labels_categories|default:labels_categorias|safe }},
+        cantidadesCategorias: {{ cantidades_categories|default:cantidades_categorias|safe }}
+    };
+</script>
+
+<!-- Carga de Chart.js y Script del Panel -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'club/js/entrenadores/entrenador-dashboard.js' %}"></script>
+{% endblock %}

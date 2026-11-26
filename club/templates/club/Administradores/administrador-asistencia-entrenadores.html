@@ -1,0 +1,179 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Asistencia de Entrenadores - Sporting Club Huaraz{% endblock %}
+
+{% block activo_asist_entrenadores %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Pase de Lista - Entrenadores</h1>
+</div>
+
+<div class="contenedor-tabla" style="margin-bottom: 24px; padding: 20px;">
+    <div class="mb-3" style="display: flex; gap: 16px; flex-wrap: wrap; align-items: end;">
+        <div>
+            <label class="form-label">Fecha</label>
+            <input type="date" id="fechaAsistencia" class="form-control" value="{{ fecha_hoy }}">
+        </div>
+        <div>
+            <label class="form-label">Turno</label>
+            <select id="selectTurno" class="form-control">
+                <option value="" disabled selected>Seleccione un turno</option>
+                {% for turno in lista_turnos %}
+                <option value="{{ turno.idturnos }}">
+                    {{ turno.nom_turno }} - {{ turno.fk_deportes.nom_deporte }}
+                    ({{ turno.horario_inic|time:"H:i" }} - {{ turno.horario_fin|time:"H:i" }})
+                    {{ turno.dias_turno }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <button type="button" id="btnCargarLista" class="btn-primario">
+                <i class="fa-solid fa-list-check"></i> Cargar lista
+            </button>
+        </div>
+    </div>
+
+    <table class="tabla-datos" id="tablaPaseLista" style="display: none;">
+        <thead>
+            <tr>
+                <th>Entrenador</th>
+                <th>Estado</th>
+                <th>Rendimiento</th>
+                <th>Observación</th>
+            </tr>
+        </thead>
+        <tbody id="cuerpoPaseLista"></tbody>
+    </table>
+
+    <div id="sinEntrenadores" style="display:none; text-align:center; color:#64748b; padding:20px;">
+        Este turno no tiene entrenadores asignados. Ve a "Entrenador - Turno" para asignarlos primero.
+    </div>
+
+    <button type="button" id="btnGuardarLista" class="btn btn-primary" style="display:none; margin-top:16px;">
+        Guardar Asistencia
+    </button>
+</div>
+
+<h2 style="margin-bottom: 12px;">Historial de Asistencias</h2>
+
+<form method="GET">
+    <input
+        type="text"
+        id="buscadorAsistencia"
+        class="campo-busqueda"
+        placeholder="Buscar por entrenador, turno o estado...">
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Entrenador</th>
+                <th>Turno</th>
+                <th>Fecha</th>
+                <th>Estado</th>
+                <th>Rendimiento</th>
+                <th>Observación</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaHistorial">
+            {% for h in historial_asistencias %}
+            <tr>
+                <td><strong>{{ h.fk_entrenadores.fk_personas.nombres }} {{ h.fk_entrenadores.fk_personas.apellido_paterno }} {{ h.fk_entrenadores.fk_personas.apellido_materno }}</strong></td>
+                <td>{{ h.fk_turnos.nom_turno }}</td>
+                <td>{{ h.fecha_asistencia|date:"d/m/Y" }}</td>
+                <td>{{ h.fk_estado_asistencias.nom_estado }}</td>
+                <td>{{ h.rendimiento|default:"-" }}</td>
+                <td>{{ h.observacion|default:"-" }}</td>
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ h.idasistencia_estudiantes }}"
+                        data-estado="{{ h.fk_estado_asistencias.idestado_asistencias }}"
+                        data-rendimiento="{{ h.rendimiento }}"
+                        data-observacion="{{ h.observacion }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ h.idasistencia_estudiantes }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay asistencias registradas todavía.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Asistencia</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Estado</label>
+                        <select class="form-control" id="edit_estado" name="fk_estado_asistencias" required>
+                            {% for estado in lista_estados %}
+                            <option value="{{ estado.idestado_asistencias }}">{{ estado.nom_estado }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label>Rendimiento</label>
+                        <input type="text" class="form-control" id="edit_rendimiento" name="rendimiento">
+                    </div>
+                    <div class="mb-3">
+                        <label>Observación</label>
+                        <input type="text" class="form-control" id="edit_observacion" name="observacion">
+                    </div>
+                    <button type="submit" class="btn btn-warning">Actualizar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Datos que JS necesita para construir el pase de lista dinámicamente -->
+<script type="application/json" id="estados-disponibles">
+    [
+        {% for estado in lista_estados %}
+        {"id": {{ estado.idestado_asistencias }}, "nombre": "{{ estado.nom_estado|escapejs }}"}{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]
+</script>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-asistencia-entrenadores.js' %}"></script>
+{% endblock %}

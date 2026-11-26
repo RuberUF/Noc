@@ -1,0 +1,50 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Mis Categorías - Sporting Club Huaraz{% endblock %}
+
+{% block activo_categorias %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Mis Categorías y Disciplinas</h1>
+    <p class="text-mutado">Lista de disciplinas deportivas a las que estás asignado actualmente.</p>
+</div>
+
+<div class="contenedor-tabla" style="margin-bottom: 24px;">
+    <form method="GET" onsubmit="return false;">
+        <input
+            type="text"
+            id="buscadorMisCategorias"
+            class="campo-busqueda"
+            placeholder="Buscar por nombre de categoría...">
+    </form>
+</div>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th style="width: 80px;">Índice</th>
+                <th>Nombre de la Categoría / Disciplina Deportiva</th>
+            </tr>
+        </thead>
+        <tbody id="tablaMisCategorias">
+            {% for c in categorias_asignadas %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ c.fk_turnos__fk_deportes__nom_deporte }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2" style="text-align: center; color: #64748b; padding: 20px;">
+                    No tienes categorías vinculadas en este momento.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script src="{% static 'club/js/entrenadores/entrenador-mis-categorias.js' %}"></script>
+{% endblock %}

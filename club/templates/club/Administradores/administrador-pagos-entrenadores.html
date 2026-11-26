@@ -1,0 +1,220 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static l10n %}
+
+{% block titulo %}Gestión de Pagos Entrenadores - Sporting Club Huaraz{% endblock %}
+
+{% block activo_pagos_entrenadores %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Historial de Pagos a Entrenadores</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalPagoEntrenador">
+        <i class="fa-solid fa-hand-holding-dollar"></i>
+        Registrar Pago (Egresos)
+    </button>   
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+        type="text"
+        id="buscadorPagoEntrenador"
+        class="campo-busqueda"
+        placeholder="Buscar por entrenador, nro boleta o deporte..."
+    >
+</form>
+<br>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Entrenador</th>
+                <th>Especialidad / Deporte</th>
+                <th>Sueldo Base</th>
+                <th>Código interno</th>
+                <th>Nro Boleta</th>
+                <th>Monto Pagado</th>
+                <th>Método de Pago</th>
+                <th>Fecha / Hora Registro</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaPagosEntrenadores">
+            {% for pago in lista_pagos %}
+            <tr>
+                <td><strong>{{ pago.fk_entrenadores.fk_personas.nombres }} {{ pago.fk_entrenadores.fk_personas.apellido_paterno }}</strong></td>
+                <td>{{ pago.fk_entrenadores.fk_deportes.nom_deporte }}</td>
+                <td>S/. {{ pago.fk_entrenadores.sueldo_base }}</td>
+                <td><span class="badge bg-primary">{{ pago.codigo_pago|default:"—" }}</span></td>
+                <td><span class="badge bg-dark">{{ pago.nro_boletae }}</span></td>
+                <td style="color: #22c55e; font-weight: bold;">S/. {{ pago.monto_pago }}</td>
+                <td>{{ pago.fk_tipo_pago.tipo_pago }}</td>
+                <td>{{ pago.fecha_pago|date:"d/m/Y H:i" }}</td>
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ pago.identrenadores_pagos }}"
+                        data-entrenador="{{ pago.fk_entrenadores.identrenadores }}" 
+                        data-monto="{{ pago.monto_pago }}"
+                        data-boleta="{{ pago.nro_boletae }}"
+                        data-tipo="{{ pago.fk_tipo_pago.idtipo_pago }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ pago.identrenadores_pagos }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" style="text-align: center; color: #64748b; padding: 20px;">
+                    No se registran pagos a entrenadores en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalPagoEntrenador" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-money-check-dollar"></i> Registrar Pago a Profesor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="registrar">
+                    <div class="col-md-6 mb-3"><label class="form-label">Mes del sueldo</label><input type="month" class="form-control" name="mes_pago" value="{{ fecha_hoy|slice:':7' }}" required></div>
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <select class="form-select" id="fk_entrenador" name="fk_entrenador" required onchange="document.getElementById('monto_pago').value=(this.options[this.selectedIndex].getAttribute('data-sueldo')||'').replace(',', '.')">
+                                <option value="" data-sueldo="">--- Seleccione Profesor ---</option>
+                                {% for e in entrenadores %}
+                                <option value="{{ e.identrenadores }}" data-sueldo="{{ e.sueldo_base|unlocalize }}">
+                                    {{ e.fk_personas.nombres }} {{ e.fk_personas.apellido_paterno }}
+                                    ({{ e.fk_deportes.nom_deporte }} - Sueldo Base: S/.{{ e.sueldo_base }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Monto a Pagar (S/.)</label>
+                            
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                class="form-control"
+                                id="monto_pago"
+                                name="monto_pago"
+                                placeholder="0.00"
+                                readonly
+                            >
+                            <small class="text-muted">El monto corresponde directamente al sueldo base, sin descuentos.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Número de Recibo / Boleta</label>
+                            <input type="text" class="form-control" name="nro_boletaE" placeholder="Ej: B001-00045" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Forma / Tipo de Pago</label>
+                            <select class="form-select" name="fk_tipo_pago" required>
+                                <option value="">Seleccione el método...</option>
+                                {% for tp in tipos_pago %}
+                                <option value="{{ tp.idtipo_pago }}">{{ tp.tipo_pago }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-end">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" class="btn btn-success">Efectuar Pago</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-marker"></i> Rectificar Registro de Pago</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Entrenador</label>
+                            
+                            <select class="form-select" id="edit_entrenador" name="fk_entrenador" required>
+                                {% for e in entrenadores %}
+                                <option value="{{ e.identrenadores }}" data-sueldo="{{ e.sueldo_base|unlocalize }}">
+                                    {{ e.fk_personas.nombres }} {{ e.fk_personas.apellido_paterno }}
+                                    ({{ e.fk_deportes.nom_deporte }})
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Monto a Pagar (S/.)</label>
+                            <input type="number" step="0.01" class="form-control" id="edit_monto" name="monto_pago" readonly required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Número de Recibo / Boleta</label>
+                            <input type="text" class="form-control" id="edit_boleta" name="nro_boletaE" required>
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Forma / Tipo de Pago</label>
+                            <select class="form-select" id="edit_tipo" name="fk_tipo_pago" required>
+                                {% for tp in tipos_pago %}
+                                <option value="{{ tp.idtipo_pago }}">{{ tp.tipo_pago }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-end">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-warning">Actualizar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-pago-entrenadores.js' %}?v=20261109-5"></script>
+{% endblock %}

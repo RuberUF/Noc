@@ -1,0 +1,320 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Turnos - Sporting Club Huaraz{% endblock %}
+
+{% block activo_turnos %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Lista de Turnos Registrados</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalTurnos">
+        <i class="fa-solid fa-user-plus"></i>
+        Registrar Turno
+    </button>   
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+        type="text"
+        id="buscadorTurno"
+        class="campo-busqueda"
+        placeholder="Buscar Turno por nombre..."
+    >
+</form>
+
+<br>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Turno</th>
+                <th>Días</th>
+                <th>Horario</th>
+                <th>Deporte</th>
+                <th>Periodo</th>
+                <th>Categoría</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaTurno">
+            {% for turno in lista_turnos %}
+            <tr>
+                <td>{{ turno.nom_turno }}</td>
+                <td>{{ turno.dias_turno }}</td>
+                <td>{{ turno.horario_inic|time:"H:i" }} - {{ turno.horario_fin|time:"H:i" }}</td>
+                <td>{{ turno.fk_deportes.nom_deporte }}</td>
+                <td>{{ turno.fk_periodos.nom_periodo }}</td>
+                <td>
+                    {% if turno.fk_categorias %}
+                        {{ turno.fk_categorias.nom_categoria }}
+                    {% else %}
+                        Sin categoría
+                    {% endif %}
+                </td>
+                
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ turno.idturnos }}"
+                        data-turno="{{ turno.nom_turno }}"
+                        data-dias="{{ turno.dias_turno }}"
+                        data-hora-inicio="{{ turno.horario_inic|time:'H:i' }}"
+                        data-hora-fin="{{ turno.horario_fin|time:'H:i' }}"
+                        data-deporte="{{ turno.fk_deportes.iddeportes }}"
+                        data-periodo="{{ turno.fk_periodos.idperiodos }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#" 
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ turno.idturnos }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningún turno registrado en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalTurnos" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Turno</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="registrar">
+                    <div class="mb-3">
+                        <input type="hidden" class="form-control" name="id" id="id">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Turno</label>
+                        <input type="text" class="form-control" name="nom_turno" id="nom_turno" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label d-block">Días de clase</label>
+
+                        <div class="row">
+                            {% for dia in dias_semana %}
+                            <div class="col-6 col-md-4 mb-2">
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="checkbox"
+                                        name="dias_turno"
+                                        value="{{ dia }}"
+                                        id="dia_reg_{{ forloop.counter }}"
+                                    >
+                                    <label
+                                        class="form-check-label"
+                                        for="dia_reg_{{ forloop.counter }}"
+                                    >
+                                        {{ dia }}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Hora de inicio</label>
+                        <input
+                            type="time"
+                            name="horario_inic"
+                            id="horario_inic"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Hora de fin</label>
+                        <input
+                            type="time"
+                            name="horario_fin"
+                            id="horario_fin"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deporte</label>
+                        <select name="deporte" id="deporte" class="form-select">
+                            <option value="" selected disabled>Seleccione un deporte</option>
+                            {% for d in lista_deportes %}
+                            <option value="{{ d.iddeportes }}">
+                                {{ d.nom_deporte }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Periodo (ciclo)</label>
+                        <select name="periodo" id="periodo" class="form-select" required>
+                            <option value="" disabled selected>Selecciona el periodo</option>
+                            {% for p in lista_periodos %}<option value="{{ p.idperiodos }}">{{ p.nom_periodo }} ({{ p.fecha_inicio|date:'d/m/Y' }}–{{ p.fecha_fin|date:'d/m/Y' }})</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Categoría</label>
+                        <select name="categoria" id="categoria" class="form-select" required>
+                            <option value="" selected disabled>Seleccione una categoría</option>
+                            {% for c in lista_categorias %}
+                            <option value="{{ c.idcategorias }}">
+                                {{ c.nom_categoria }} ({{ c.edad_min }}-{{ c.edad_max }} años)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Guardar Turno
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Turno</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Turno</label>
+                        <input type="text" class="form-control" id="edit_turno" name="turno" required>
+                    </div>
+
+                    
+                    <div class="mb-3">
+                        <label class="form-label d-block">Días de clase</label>
+
+                        <div class="row">
+                            {% for dia in dias_semana %}
+                            <div class="col-6 col-md-4 mb-2">
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input edit-dia"
+                                        type="checkbox"
+                                        name="dias_turno"
+                                        value="{{ dia }}"
+                                        id="dia_edit_{{ forloop.counter }}"
+                                    >
+                                    <label
+                                        class="form-check-label"
+                                        for="dia_edit_{{ forloop.counter }}"
+                                    >
+                                        {{ dia }}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Hora de inicio</label>
+                        <input
+                            type="time"
+                            name="horario_inic"
+                            id="edit_horario_inic"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Hora de fin</label>
+                        <input
+                            type="time"
+                            name="horario_fin"
+                            id="edit_horario_fin"
+                            class="form-control"
+                            required
+                        >
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Deporte</label>
+                        <select name="deporte" id="edit_deporte" class="form-select">
+                            {% for d in lista_deportes %}
+                            <option value="{{ d.iddeportes }}">
+                                {{ d.nom_deporte }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Periodo (ciclo)</label>
+                        <select name="periodo" id="edit_periodo" class="form-select" required>
+                            {% for p in lista_periodos %}<option value="{{ p.idperiodos }}">{{ p.nom_periodo }} ({{ p.fecha_inicio|date:'d/m/Y' }}–{{ p.fecha_fin|date:'d/m/Y' }})</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Categoría</label>
+                        <select name="categoria" id="edit_categoria" class="form-select" required>
+                            <option value="" disabled>Seleccione una categoría</option>
+                            {% for c in lista_categorias %}
+                            <option value="{{ c.idcategorias }}">
+                                {{ c.nom_categoria }} ({{ c.edad_min }}-{{ c.edad_max }} años)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-turnos.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,207 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Matrículas - Sporting Club Huaraz{% endblock %}
+
+{% block activo_matriculas %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Lista de Matrículas Registradas</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalMatricula"
+        onclick="prepararModalRegistrar()">
+        <i class="fa-solid fa-file-invoice"></i>
+        Registrar Nueva Matrícula
+    </button>   
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+        type="text"
+        id="buscadorMatricula"
+        class="campo-busqueda"
+        placeholder="Buscar matrícula por estudiante, DNI o período..."
+        autocomplete="off"
+    >
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>DNI</th>
+                <th>Estudiante</th>
+                <th>Turno / Horario</th>
+                <th>Categoría / Disciplina</th>
+                <th>Período</th>
+                <th>F. Matrícula</th>
+                <th>Monto (S/)</th>
+                <th>Estado Matrícula</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaMatriculas">
+            {% for matricula in lista_matriculas %}
+            <tr>
+                <td>{{ matricula.fk_estudiantes.fk_personas.dni }}</td>
+                <td>{{ matricula.fk_estudiantes.fk_personas.apellido_paterno }} {{ matricula.fk_estudiantes.fk_personas.apellido_materno }}, {{ matricula.fk_estudiantes.fk_personas.nombres }}</td>
+                <td>
+                    {{ matricula.fk_turnos.nom_turno }} -
+                    {{ matricula.fk_turnos.horario_inic|time:"H:i" }} -
+                    {{ matricula.fk_turnos.horario_fin|time:"H:i" }}
+                </td>
+                <td>{{ matricula.fk_categorias.nom_categoria }}</td>
+                
+                <td>{{ matricula.fk_turnos.fk_periodos.nom_periodo }}</td>
+                
+                <td>{{ matricula.fecha_matricula|date:"d/m/Y" }}</td>
+                
+                {# CORREGIDO: Llamando al campo físico real de tu base de datos monto_total #}
+                <td>S/ {{ matricula.monto_total|stringformat:".2f" }}</td>
+                
+                <td>
+                    <strong style="color:{% if matricula.estado_actual == 'validado' %}#16a34a{% elif matricula.estado_actual == 'periodo finalizado' %}#64748b{% else %}#dc2626{% endif %}">{{ matricula.estado_actual|title }}</strong>
+                </td>
+                <td class="celda-acciones">
+                    {# BOTÓN EDITAR COMPLETADO CON DATOS #}
+                    <a href="#" class="enlace-accion editar" title="Editar" 
+                       data-bs-toggle="modal" 
+                       data-bs-target="#modalMatricula"
+                       onclick="prepararModalEditar({
+                            id: '{{ matricula.idmatriculas }}',
+                            estudiante_id: '{{ matricula.fk_estudiantes.idestudiantes }}',
+                            estudiante_nombre: '{{ matricula.fk_estudiantes.fk_personas.apellido_paterno }} {{ matricula.fk_estudiantes.fk_personas.apellido_materno }}, {{ matricula.fk_estudiantes.fk_personas.nombres }}',
+                            turno_id: '{{ matricula.fk_turnos.idturnos }}',
+                            fecha: '{{ matricula.fecha_matricula|date:"Y-m-d" }}',
+                            monto: '{{ matricula.monto_total }}'
+                       })">
+                        <i class="fa-solid fa-pen-to-square" style="color: #0284c7;"></i>
+                    </a>
+                    <a href="#" class="enlace-accion eliminar" title="Eliminar" onclick="confirmarEliminar('{{ matricula.idmatriculas }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="9" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ninguna matrícula registrada actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalMatricula" tabindex="-1">
+    <div class="modal-dialog modal-md">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitulo">Registrar Nueva Matrícula</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                
+                <div class="mb-3" id="contenedorBuscadorEstudiante" style="position: relative;">
+                    <label class="form-label" style="font-weight: 600; display: block; margin-bottom: 8px;">Buscar Estudiante:</label>
+                    <div style="display: flex; gap: 6px; align-items: center; width: 100%;">
+                        <select class="form-select" id="comboTipoBusqueda" style="width: 100px; min-width: 100px; height: 38px; flex-shrink: 0;">
+                            <option value="dni" selected>DNI</option>
+                            <option value="nombre">Nombre</option>
+                        </select>
+                        <input type="text" class="form-control" id="inputBuscarEstudianteModal" placeholder="Ingrese 8 dígitos del DNI" autocomplete="off" style="flex-grow: 1; height: 38px;">
+                        <button class="btn btn-dark" type="button" id="btnBuscarEstudianteModal" style="height: 38px; display: flex; align-items: center; gap: 5px; padding: 0 15px; flex-shrink: 0;">
+                            <i class="fa-solid fa-magnifying-glass"></i> Buscar
+                        </button>
+                    </div>
+                    <ul id="resultadosBusquedaModal" class="list-group" style="position: absolute; width: 100%; z-index: 1050; display: none; max-height: 180px; overflow-y: auto; box-shadow: 0px 4px 10px rgba(0,0,0,0.15); margin-top: 2px; padding: 0;"></ul>
+                </div>
+
+                <form method="POST" id="formMatricula">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" id="formAccion" value="registrar">
+                    <input type="hidden" name="id" id="matricula_id">
+                    <input type="hidden" name="estudiante_id" id="estudiante_id" required>
+
+                    <div class="mb-3">
+                        <label class="form-label" style="color: #475569;">Estudiante Seleccionado</label>
+                        <input type="text" class="form-control text-muted" id="estudianteNombre" value="Busque y seleccione un estudiante..." readonly style="background-color: #f8fafc; font-weight: 500;">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Período Académico</label>
+                        <select class="form-select" name="periodo" id="periodo" required>
+                            <option value="" disabled selected>Seleccione el período...</option>
+                            {% for periodo in lista_periodos %}
+                                <option value="{{ periodo.idperiodos }}">{{ periodo.nom_periodo }}</option>
+                            {% empty %}
+                                <option value="1" selected>2026 - Vacacional (Por defecto)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Turno / Disciplina / Horario</label>
+                        <select class="form-select" name="turno_id" id="turno_id" required>
+                            <option value="" disabled selected>Seleccione un turno disponible...</option>
+                            {% for turnos in lista_turnos %}
+                                <option value="{{ turnos.idturnos }}"
+                                data-costo-matricula="{{ turnos.fk_periodos.costo_matricula|stringformat:'.2f' }}">
+                                    {{ turnos.fk_deportes.nom_deporte }} - {{ turnos.nom_turno }}
+                                    ({{ turnos.horario_inic|time:"H:i" }} - {{ turnos.horario_fin|time:"H:i" }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Categoría</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="categoria_nombre"
+                            readonly
+                            placeholder="Se asignará automáticamente"
+                        >
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Fecha de Matrícula</label>
+                            <input type="date" class="form-control" name="fecha_matricula" id="fecha_matricula" value="{{ fecha_hoy }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Monto de Matrícula (S/)</label>
+                            <input type="number" step="0.01" class="form-control" name="monto" id="monto" placeholder="0.00" min="0" readonly required>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer px-0 pb-0 pt-3">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="btnAsignar" disabled>Asignar Matrícula</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-matriculas.js' %}"></script>
+{% endblock %}

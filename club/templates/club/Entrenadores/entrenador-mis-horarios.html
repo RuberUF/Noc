@@ -1,0 +1,56 @@
+{% extends 'club/Entrenadores/base_entrenador.html' %}
+{% load static %}
+
+{% block titulo %}Mis Horarios y Turnos - Sporting Club Huaraz{% endblock %}
+
+{% block activo_turnos %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Mis Horarios y Turnos Asignados</h1>
+    <p class="text-mutado">Gestiona y revisa los bloques horarios y disciplinas que tienes a tu cargo.</p>
+</div>
+
+<div class="contenedor-tabla" style="margin-bottom: 24px;">
+    <form method="GET" onsubmit="return false;">
+        <input
+            type="text"
+            id="buscadorMisHorarios"
+            class="campo-busqueda"
+            placeholder="Buscar por nombre del turno o descripción...">
+    </form>
+</div>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Nombre del Turno</th>
+                <th>Disciplina</th>
+                <th>Hora Inicio</th>
+                <th>Hora Fin</th>
+                <th>Días asignados</th>
+            </tr>
+        </thead>
+        <tbody id="tablaMisHorarios">
+            {% for t in turnos_asignados %}
+            <tr>
+                <td><strong>{{ t.fk_turnos.nom_turno }}</strong></td>
+                <td>{{ t.fk_turnos.fk_deportes.nom_deporte|default:"-" }}</td>
+                <td><span class="badge bg-success">{{ t.fk_turnos.horario_inic|time:"H:i" }}</span></td>
+                <td><span class="badge bg-danger">{{ t.fk_turnos.horario_fin|time:"H:i" }}</span></td>
+                <td>{{ t.fk_turnos.dias_turno|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: #64748b; padding: 20px;">
+                    No tienes turnos ni horarios asignados actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script src="{% static 'club/js/entrenadores/entrenador-mis-horarios.js' %}"></script>
+{% endblock %}

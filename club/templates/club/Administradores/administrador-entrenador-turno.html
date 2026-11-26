@@ -1,0 +1,173 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Asignación Entrenador - Turno - Sporting Club Huaraz{% endblock %}
+
+{% block activo_entrenador_turno %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Asignación de Entrenadores a Turnos</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalAsignacion">
+        <i class="fa-solid fa-people-arrows"></i>
+        Asignar Turno
+    </button>
+</div>
+
+<form method="GET">
+    <input
+        type="text"
+        id="buscadorAsignacion"
+        class="campo-busqueda"
+        placeholder="Buscar por entrenador o turno...">
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Entrenador</th>
+                <th>Turno</th>
+                <th>Deporte</th>
+                <th>Horario</th>
+                <th>Días</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaAsignaciones">
+            {% for asignacion in lista_asignaciones %}
+            <tr>
+                <td><strong>{{ asignacion.fk_entrenadores.fk_personas.nombres }} {{ asignacion.fk_entrenadores.fk_personas.apellido_paterno }} {{ asignacion.fk_entrenadores.fk_personas.apellido_materno }}</strong></td>
+                <td>{{ asignacion.fk_turnos.nom_turno }}</td>
+                <td>{{ asignacion.fk_turnos.fk_deportes.nom_deporte }}</td>
+                <td>{{ asignacion.fk_turnos.horario_inic|time:"H:i" }} - {{ asignacion.fk_turnos.horario_fin|time:"H:i" }}</td>
+                <td>{{ asignacion.fk_turnos.dias_turno|default:"-" }}</td>
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ asignacion.identrenador_turno }}"
+                        data-entrenador="{{ asignacion.fk_entrenadores.identrenadores }}"
+                        data-turno="{{ asignacion.fk_turnos.idturnos }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ asignacion.identrenador_turno }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ninguna asignación registrada actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalAsignacion" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Asignar Turno a Entrenador</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Entrenador</label>
+                        <select class="form-control" name="fk_entrenadores" required>
+                            <option value="" disabled selected>Seleccione un entrenador</option>
+                            {% for entrenador in lista_entrenadores %}
+                            <option value="{{ entrenador.identrenadores }}">
+                                {{ entrenador.fk_personas.nombres }} {{ entrenador.fk_personas.apellido_paterno }} {{ entrenador.fk_personas.apellido_materno }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Turno</label>
+                        <select class="form-control" name="fk_turnos" required>
+                            <option value="" disabled selected>Seleccione un turno</option>
+                            {% for turno in lista_turnos %}
+                            <option value="{{ turno.idturnos }}">
+                                {{ turno.nom_turno }} - {{ turno.fk_deportes.nom_deporte }} ({{ turno.horario_inic|time:"H:i" }} - {{ turno.horario_fin|time:"H:i" }}) {{ turno.dias_turno }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" name="accion" value="registrar">
+                        Guardar Asignación
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Asignación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Entrenador</label>
+                        <select class="form-control" id="edit_entrenador" name="fk_entrenadores" required>
+                            {% for entrenador in lista_entrenadores %}
+                            <option value="{{ entrenador.identrenadores }}">
+                                {{ entrenador.fk_personas.nombres }} {{ entrenador.fk_personas.apellido_paterno }} {{ entrenador.fk_personas.apellido_materno }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label>Turno</label>
+                        <select class="form-control" id="edit_turno" name="fk_turnos" required>
+                            {% for turno in lista_turnos %}
+                            <option value="{{ turno.idturnos }}">
+                                {{ turno.nom_turno }} - {{ turno.fk_deportes.nom_deporte }} ({{ turno.horario_inic|time:"H:i" }} - {{ turno.horario_fin|time:"H:i" }}) {{ turno.dias_turno }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-entrenador-turno.js' %}"></script>
+{% endblock %}

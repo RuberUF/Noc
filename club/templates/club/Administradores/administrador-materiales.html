@@ -1,0 +1,152 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Materiales - Sporting Club Huaraz{% endblock %}
+
+{% block activo_materiales %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Gestión de Materiales</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalMaterial">
+        <i class="fa-solid fa-box-open"></i>
+        Registrar Material
+    </button>
+</div>
+
+<form method="GET">
+    <input
+        type="text"
+        id="buscadorMaterial"
+        class="campo-busqueda"
+        placeholder="Buscar material por nombre...">
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Nombre del Material</th>
+                <th>Cantidad</th>
+                <th>Fecha de Ingreso</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaMateriales">
+            {% for material in lista_materiales %}
+            <tr>
+                <td><strong>{{ material.nom_material }}</strong></td>
+                <td>{{ material.cant_material }}</td>
+                <td>{{ material.fechaing_material|date:"d/m/Y" }}</td>
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ material.idmateriales }}"
+                        data-nombre="{{ material.nom_material }}"
+                        data-cantidad="{{ material.cant_material }}"
+                        data-fecha="{{ material.fechaing_material|date:'Y-m-d' }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ material.idmateriales }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningún material registrado actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalMaterial" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Material</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Material</label>
+                        <input type="text" class="form-control" name="nom_material" required placeholder="Ej: Balón de fútbol N°5">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cantidad</label>
+                        <input type="number" class="form-control" name="cant_material" required min="0" placeholder="Ej: 20">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fecha de Ingreso</label>
+                        <input type="date" class="form-control" name="fechaing_material" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" name="accion" value="registrar">
+                        Guardar Material
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Material</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Nombre del Material</label>
+                        <input type="text" class="form-control" id="edit_nombre" name="nom_material" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Cantidad</label>
+                        <input type="number" class="form-control" id="edit_cantidad" name="cant_material" required min="0">
+                    </div>
+                    <div class="mb-3">
+                        <label>Fecha de Ingreso</label>
+                        <input type="date" class="form-control" id="edit_fecha" name="fechaing_material" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-materiales.js' %}"></script>
+{% endblock %}

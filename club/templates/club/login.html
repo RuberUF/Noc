@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sporting Club Huaraz</title>
+    <link rel="stylesheet" href="{% static 'club/estilos/style.css' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="login">
+        <div class="login-izquierda">
+            <div class="contenido-izquierda">
+                <img src="{% static 'club/imagenes/logosporting.png' %}" alt="Logo Sporting Club Huaraz" class="logo">
+                <h1>SPORTING CLUB HUARAZ</h1>
+                <p>Sistema de Gestión Deportiva</p>
+            </div>
+        </div>
+        <div class="login-derecha">
+            <div class="login-card">
+                <h2>Iniciar Sesión</h2>
+                <p class="subtitle">Ingresa tus credenciales para continuar</p>
+
+                <form class="login-form" action="" method="POST">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <label for="{{ form.rol.id_for_label }}">{{ form.rol.label }}</label>
+                        <div class="select-wrapper">
+                            {{ form.rol }}
+                        </div>
+                        {% if form.rol.errors %}
+                            <span style="color: red; font-size: 0.8rem;">{{ form.rol.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+                    <!-- Campo Usuario -->
+                    <div class="input-group">
+                        <label for="{{ form.usuario.id_for_label }}">{{ form.usuario.label }}</label>
+                        {{ form.usuario }}
+                        {% if form.usuario.errors %}
+                            <span style="color: red; font-size: 0.8rem;">{{ form.usuario.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+                    <!-- Campo Contraseña -->
+                    <div class="input-group">
+                        <label for="{{ form.contrasena.id_for_label }}">{{ form.contrasena.label }}</label>
+                        {{ form.contrasena }}
+                        {% if form.contrasena.errors %}
+                            <span style="color: red; font-size: 0.8rem;">{{ form.contrasena.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" id="btn1" class="btn-login">Aceptar</button>
+
+                    {% if segundos_restantes %}
+                        <div id="mensajeBloqueo" class="alert alert-danger" style="color: red; font-size: 0.9rem; margin-top: 10px; text-align: center;">
+                            Cuenta bloqueada. Intenta nuevamente en <span id="contador"></span>.
+                        </div>
+                    {% endif %}
+
+                    {% if messages %}
+                    <div class="messages">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags }}" style="color: red; font-size: 0.9rem; margin-bottom: 10px; text-align: center;">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if segundos_restantes %}
+    <script>
+        let segundosRestantes = {{ segundos_restantes }};
+        const spanContador = document.getElementById('contador');
+        const btnLogin = document.getElementById('btn1');
+
+        btnLogin.disabled = true;
+
+        function actualizarContador() {
+            const minutos = Math.floor(segundosRestantes / 60);
+            const segundos = segundosRestantes % 60;
+            spanContador.textContent = `${minutos}m ${segundos.toString().padStart(2, '0')}s`;
+
+            if (segundosRestantes <= 0) {
+                clearInterval(intervalo);
+                btnLogin.disabled = false;
+                document.getElementById('mensajeBloqueo').style.display = 'none';
+            }
+            segundosRestantes--;
+        }
+
+        actualizarContador();
+        const intervalo = setInterval(actualizarContador, 1000);
+    </script>
+    {% endif %}
+</body>
+</html>

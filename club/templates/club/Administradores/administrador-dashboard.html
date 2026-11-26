@@ -1,0 +1,137 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Dashboard de Control - Sporting Club Huaraz{% endblock %}
+
+{% block activo_dashboard %}activo{% endblock %}
+
+{% block contenido %}
+<div id="dashboardPDF">
+<div class="encabezado-pagina">
+    <h1>Panel de Control (Dashboard)</h1>
+    <p style="color: #64748b;">Resumen operacional y financiero en tiempo real del club.</p>
+    <div class="acciones-exportacion pdf-exclude">
+        <a class="btn btn-outline-success" href="{% url 'exportar_reporte' %}?tipo=matriculas"><i class="fa-solid fa-file-excel"></i> Matrículas · Excel</a>
+        <a class="btn btn-outline-success" href="{% url 'exportar_reporte' %}?tipo=pagos"><i class="fa-solid fa-file-excel"></i> Pagos · Excel</a>
+        <button class="btn btn-danger" id="exportarDashboardPdf" type="button"><i class="fa-solid fa-file-pdf"></i> Descargar dashboard PDF</button>
+    </div>
+</div>
+<style>.acciones-exportacion{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}.acciones-exportacion .btn{min-height:44px;padding:10px 16px;border-radius:9px;font-weight:600;display:inline-flex;align-items:center;gap:9px}@media print{.pdf-exclude{display:none!important}#dashboardPDF{width:100%}}</style>
+
+<!-- SECCIÓN DE TARJETAS INDICADORAS -->
+<div class="row mb-4">
+    <!-- Tarjeta Alumnos -->
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #3b82f6 !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Alumnos Inscritos</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #1e293b;">{{ total_alumnos }}</h2>
+                </div>
+                <div style="background: #eff6ff; color: #3b82f6; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-user-graduate fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Entrenadores -->
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #a855f7 !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Staff Profesores</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #1e293b;">{{ total_entrenadores }}</h2>
+                </div>
+                <div style="background: #f3e8ff; color: #a855f7; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-user-tie fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Ingresos -->
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #22c55e !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Total Recaudado</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #22c55e;">S/. {{ total_ingresos|floatformat:2 }}</h2>
+                </div>
+                <div style="background: #f0fdf4; color: #22c55e; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-money-bill-trend-up fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta Egresos / Balance -->
+    <div class="col-md-3 mb-3">
+        <div class="card shadow-sm border-0" style="border-left: 5px solid #ef4444 !important; background: #fff; padding: 20px; border-radius: 10px;">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="text-muted text-uppercase fs-7 font-weight-bold">Egresos Profesores</h6>
+                    <h2 class="mb-0 font-weight-bold" style="color: #ef4444;">S/. {{ total_egresos|floatformat:2 }}</h2>
+                </div>
+                <div style="background: #fef2f2; color: #ef4444; padding: 15px; border-radius: 50%;">
+                    <i class="fa-solid fa-wallet fa-2x"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3"><div class="card shadow-sm border-0 p-4 h-100"><h6 class="text-muted text-uppercase">Matrículas vigentes</h6><h2>{{ matriculados_vigentes }}</h2><small>Estudiantes con matrícula en un periodo activo.</small></div></div>
+    <div class="col-md-4 mb-3"><div class="card shadow-sm border-0 p-4 h-100"><h6 class="text-muted text-uppercase">Sin matrícula vigente</h6><h2>{{ porcentaje_sin_matricula }}%</h2><small>Indicador aproximado de deserción: estudiantes sin matrícula en periodos vigentes.</small></div></div>
+</div>
+
+<!-- SECCIÓN DE GRÁFICOS -->
+<div class="row">
+    <!-- Gráfico Financiero de Barras/Líneas Híbrido -->
+    <div class="col-md-8 mb-4">
+        <div class="card shadow-sm border-0 p-4" style="background: #fff; border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3" style="color: #1e293b;"><i class="fa-solid fa-chart-line text-primary"></i> Balance de Flujo de Caja Mensual</h5>
+            <div style="position: relative; height:320px;">
+                <canvas id="graficoFinanzas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráfico Circular / Distribución de Deportes -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm border-0 p-4" style="background: #fff; border-radius: 10px;">
+            <h5 class="font-weight-bold mb-3" style="color: #1e293b;"><i class="fa-solid fa-chart-pie text-warning"></i> Alumnos por Deporte</h5>
+            <div style="position: relative; height:320px;">
+                <canvas id="graficoDeportes"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<!-- PASAR LOS DATOS DE DJANGO A VARIABLES GLOBALES SE GESTIONA AQUÍ -->
+<script>
+    window.dashboardData = {
+        meses: {{ grafico_meses|safe }},
+        ingresos: {{ grafico_ingresos|safe }},
+        egresos: {{ grafico_egresos|safe }},
+        labelsDeportes: {{ labels_deportes|safe }},
+        cantidadesDeportes: {{ cantidades_deportes|safe }}
+    };
+</script>
+
+<!-- Carga de Chart.js desde CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- Tu archivo estático JS personalizado -->
+<script src="{% static 'club/js/administradores/administrador-dashboard.js' %}"></script>
+<script>
+document.getElementById('exportarDashboardPdf')?.addEventListener('click',()=>{
+    if(typeof html2pdf==='undefined'){window.print();return;}
+    const options={margin:[8,8,10,8],filename:'dashboard-sporting-club.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}};
+    html2pdf().set(options).from(document.getElementById('dashboardPDF')).save();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% block titulo %}Gestión de usuarios{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina"><div><h1>Gestión de cuentas de usuario</h1><p>Las cuentas de estudiantes y entrenadores se crean al registrar sus perfiles.</p></div></div>
+<div class="usuarios-toolbar"><label for="buscarCuenta">Buscar cuenta</label><input id="buscarCuenta" class="campo-busqueda" type="search" placeholder="Usuario, nombre, apellidos o DNI..."><span id="contadorCuentas">{{ cuentas|length }} cuentas</span></div>
+<div id="listaCuentas" class="usuarios-grid">
+{% for cuenta in cuentas %}
+<article class="usuario-card" data-busqueda="{{ cuenta.usuario }} {{ cuenta.fk_personas.nombres }} {{ cuenta.fk_personas.apellido_paterno }} {{ cuenta.fk_personas.apellido_materno }} {{ cuenta.fk_personas.dni }} {{ cuenta.rol }} {{ cuenta.estado }}">
+    <header class="usuario-card-header"><div><span class="usuario-label">CUENTA</span><h2>{{ cuenta.usuario }}</h2></div><span class="usuario-estado estado-{{ cuenta.estado }}">{{ cuenta.estado|title }}</span></header>
+    <div class="usuario-persona"><strong>{{ cuenta.fk_personas.nombres }} {{ cuenta.fk_personas.apellido_paterno }} {{ cuenta.fk_personas.apellido_materno }}</strong><span>DNI {{ cuenta.fk_personas.dni }}</span></div>
+    <form method="post" class="usuario-form-cuenta">{% csrf_token %}<input type="hidden" name="id" value="{{ cuenta.idusuarios }}"><input type="hidden" name="accion" value="editar">
+        <label>Nombre de usuario<input class="form-control" name="usuario" value="{{ cuenta.usuario }}" maxlength="45" required></label>
+        <label>Rol<select class="form-select usuario-select" name="rol">{% for valor, etiqueta in roles %}<option value="{{ valor }}" {% if cuenta.rol == valor %}selected{% endif %}>{{ etiqueta|title }}</option>{% endfor %}</select></label>
+        <label>Estado de la cuenta<select class="form-select usuario-select" name="estado">{% for valor, etiqueta in estados %}<option value="{{ valor }}" {% if cuenta.estado == valor %}selected{% endif %}>{{ etiqueta|title }}</option>{% endfor %}</select></label>
+        <button class="btn btn-primary">Guardar cambios</button>
+    </form>
+    <form method="post" class="usuario-form-password">{% csrf_token %}<input type="hidden" name="id" value="{{ cuenta.idusuarios }}"><input type="hidden" name="accion" value="contrasena"><label>Nueva contraseña<input class="form-control" type="password" name="contrasena" minlength="8" placeholder="Mínimo 8 caracteres" required></label><button class="btn btn-outline-secondary">Actualizar contraseña</button></form>
+</article>
+{% empty %}<p>No hay cuentas registradas.</p>{% endfor %}
+</div>
+<p id="sinCuentasEncontradas" hidden>No hay cuentas que coincidan con la búsqueda.</p>
+<style>
+.usuarios-toolbar{display:flex;align-items:center;gap:12px;margin:20px 0 24px;flex-wrap:wrap}.usuarios-toolbar label{font-weight:600}.usuarios-toolbar input{max-width:520px;min-width:min(100%,320px);height:46px}.usuarios-toolbar span{color:#64748b;margin-left:auto}
+.usuarios-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:20px;align-items:stretch}.usuario-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:22px;box-shadow:0 4px 16px #0f172a0b;min-width:0}.usuario-card-header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e2e8f0;padding-bottom:14px}.usuario-label{font-size:.72rem;color:#64748b;letter-spacing:.08em;font-weight:700}.usuario-card h2{font-size:1.25rem;margin:4px 0 0;overflow-wrap:anywhere}.usuario-estado{white-space:nowrap;border-radius:999px;padding:6px 11px;background:#f1f5f9;font-size:.82rem;font-weight:700}.estado-activo{background:#dcfce7;color:#166534}.estado-inactivo,.estado-bloqueado{background:#fee2e2;color:#991b1b}.usuario-persona{display:flex;flex-direction:column;gap:4px;padding:14px 0;color:#334155}.usuario-persona span{font-size:.9rem;color:#64748b}.usuario-form-cuenta,.usuario-form-password{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}.usuario-form-cuenta label,.usuario-form-password label{font-size:.88rem;font-weight:600;color:#475569}.usuario-card .form-control,.usuario-card .form-select{height:46px;min-height:46px;font-size:1rem;padding:10px 12px;width:100%;margin-top:5px}.usuario-card .btn{min-height:46px;padding:10px 14px;white-space:normal}.usuario-form-cuenta button{grid-column:1/-1}.usuario-form-password{grid-template-columns:1fr auto;border-top:1px solid #e2e8f0;margin-top:16px;padding-top:16px}@media(max-width:520px){.usuario-form-cuenta,.usuario-form-password{grid-template-columns:1fr}.usuario-form-cuenta button{grid-column:auto}.usuarios-toolbar input{min-width:100%}}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{const input=document.getElementById('buscarCuenta');const cards=[...document.querySelectorAll('.usuario-card')];const empty=document.getElementById('sinCuentasEncontradas');const count=document.getElementById('contadorCuentas');input?.addEventListener('input',()=>{const q=input.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(card=>{const match=(card.dataset.busqueda||'').toLocaleLowerCase().includes(q);card.style.display=match?'':'none';if(match)shown++;});empty.hidden=shown!==0;count.textContent=`${shown} ${shown===1?'cuenta':'cuentas'}`;});});
+</script>
+{% endblock %}

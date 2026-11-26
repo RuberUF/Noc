@@ -1,0 +1,139 @@
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Deportes - Sporting Club Huaraz{% endblock %}
+
+{% block activo_deportes %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Lista de Deportes Registrados</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalDeporte">
+        <i class="fa-solid fa-user-plus"></i>
+        Registrar Deporte
+    </button>   
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+        type="text"
+        id="buscadorDeporte"
+        class="campo-busqueda"
+        placeholder="Buscar deporte por nombre..."
+    >
+</form>
+<br>
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Deporte</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaDeportes">
+            {% for deporte in lista_deportes %}
+            <tr>
+                <td>{{ deporte.nom_deporte }}</td>
+
+                <td class="celda-acciones">
+                    <a href="#" class="enlace-accion editar btnEditar"
+                        data-id="{{ deporte.iddeportes }}"
+                        data-nom_deporte="{{ deporte.nom_deporte }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ deporte.iddeportes }}')">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="2" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay ningún deporte registrado en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="modalDeporte" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar Deporte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="registrar">
+                    <div class="mb-3">
+                        <input type="hidden" class="form-control" name="id" id="id">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre Deporte</label>
+                        <input type="text" class="form-control" name="deporte" id="deporte" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        Guardar Deporte
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Deporte</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST">
+                    {% csrf_token %}
+
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="mb-3">
+                        <label>Nombre Deporte</label>
+                        <input type="text" class="form-control" id="edit_deporte" name="deporte" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-deportes.js' %}"></script>
+
+{% endblock %}

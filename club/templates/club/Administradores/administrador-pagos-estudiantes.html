@@ -1,0 +1,658 @@
+
+{% extends 'club/Administradores/base_admin.html' %}
+{% load static %}
+
+{% block titulo %}Gestión de Pagos Estudiantes - Sporting Club Huaraz{% endblock %}
+
+{% block activo_pagos_estudiantes %}activo{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+    <h1>Historial de Pagos de Estudiantes</h1>
+    <button
+        type="button"
+        class="btn-primario"
+        data-bs-toggle="modal"
+        data-bs-target="#modalPago">
+        <i class="fa-solid fa-file-invoice-dollar"></i>
+        Registrar Nuevo Pago
+    </button>
+</div>
+
+<form method="GET" onsubmit="return false;">
+    <input
+        type="text"
+        id="buscadorPago"
+        class="campo-busqueda"
+        placeholder="Buscar por estudiante, comprobante, código, periodo, deporte o estado..."
+        autocomplete="off">
+</form>
+
+<br>
+
+<div class="contenedor-tabla">
+    <table class="tabla-datos">
+        <thead>
+            <tr>
+                <th>Estudiante</th>
+                <th>Deporte</th>
+                <th>Código interno</th>
+                <th>Comprobante</th>
+                <th>Monto</th>
+                <th>Concepto / Tipo</th>
+                <th>Periodo</th>
+                <th>Mes</th>
+                <th>Fecha / Hora</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody id="tablaPagos">
+            {% for pago in lista_pagos %}
+            <tr>
+                <td>
+                    <strong>
+                        {{ pago.fk_matriculas.fk_estudiantes.fk_personas.nombres }}
+                        {{ pago.fk_matriculas.fk_estudiantes.fk_personas.apellido_paterno }}
+                    </strong>
+                </td>
+
+                <td>
+                    {{ pago.fk_matriculas.fk_turnos.fk_deportes.nom_deporte }}
+                </td>
+
+                <td>
+                    <span class="badge bg-dark">
+                        {{ pago.codigo_pago|default:"Sin código" }}
+                    </span>
+                </td>
+
+                <td>
+                    <span class="badge bg-secondary">
+                        {{ pago.comprobante_nro }}
+                    </span>
+                </td>
+
+                <td>
+                    <strong>S/ {{ pago.monto_pago|floatformat:2 }}</strong>
+                </td>
+
+                <td>
+                    <small>
+                        {{ pago.fk_concepto_pago.concepto_pago }}
+                        <br>
+                        <span class="text-muted">
+                            ({{ pago.fk_tipo_pago.tipo_pago }})
+                        </span>
+                    </small>
+                </td>
+
+                <td>
+                    {% if pago.fk_periodos %}
+                        {{ pago.fk_periodos.nom_periodo }}
+                    {% else %}
+                        <span class="text-muted">Sin periodo</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if pago.mes_correspondiente == 1 %}Enero
+                    {% elif pago.mes_correspondiente == 2 %}Febrero
+                    {% elif pago.mes_correspondiente == 3 %}Marzo
+                    {% elif pago.mes_correspondiente == 4 %}Abril
+                    {% elif pago.mes_correspondiente == 5 %}Mayo
+                    {% elif pago.mes_correspondiente == 6 %}Junio
+                    {% elif pago.mes_correspondiente == 7 %}Julio
+                    {% elif pago.mes_correspondiente == 8 %}Agosto
+                    {% elif pago.mes_correspondiente == 9 %}Septiembre
+                    {% elif pago.mes_correspondiente == 10 %}Octubre
+                    {% elif pago.mes_correspondiente == 11 %}Noviembre
+                    {% elif pago.mes_correspondiente == 12 %}Diciembre
+                    {% else %}N/A
+                    {% endif %}
+                </td>
+
+                <td>
+                    {{ pago.fecha_pago|date:"d/m/Y H:i"|default:"—" }}
+                </td>
+
+                <td>
+                    {% if pago.estado_pago == 'validado' %}
+                        <span
+                            class="badge text-bg-success"
+                            style="background-color: #22c55e !important;">
+                            Validado
+                        </span>
+                    {% elif pago.estado_pago == 'pendiente' %}
+                        <span
+                            class="badge text-bg-warning"
+                            style="background-color: #eab308 !important; color: #fff !important;">
+                            Pendiente
+                        </span>
+                    {% else %}
+                        <span
+                            class="badge text-bg-danger"
+                            style="background-color: #ef4444 !important;">
+                            No Validado
+                        </span>
+                    {% endif %}
+                </td>
+
+                <td class="celda-acciones">
+                    <a
+                        href="#"
+                        class="enlace-accion editar btnEditar"
+                        data-id="{{ pago.idpago_estudiantes }}"
+                        data-matricula="{{ pago.fk_matriculas.idmatriculas }}"
+                        data-periodo="{{ pago.fk_periodos_id|default:'' }}"
+                        data-monto="{{ pago.monto_pago }}"
+                        data-tipo="{{ pago.fk_tipo_pago.idtipo_pago }}"
+                        data-concepto="{{ pago.fk_concepto_pago.idconcepto_pago }}"
+                        data-mes="{{ pago.mes_correspondiente|default:'' }}"
+                        data-comprobante="{{ pago.comprobante_nro }}"
+                        data-estado="{{ pago.estado_pago }}"
+                        title="Editar">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+
+                    <a
+                        href="#"
+                        class="enlace-accion eliminar"
+                        title="Eliminar"
+                        onclick="confirmarEliminar('{{ pago.idpago_estudiantes }}'); return false;">
+                        <i class="fa-solid fa-trash"></i>
+                    </a>
+                </td>
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td
+                    colspan="11"
+                    style="text-align: center; color: #64748b; padding: 20px;">
+                    No se registran transacciones de estudiantes en la base de datos actualmente.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL: REGISTRAR PAGO -->
+<div class="modal fade" id="modalPago" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-plus-circle"></i>
+                    Registrar Pago de Estudiante
+                </h5>
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <form method="POST" id="formRegistrarPago">
+                    {% csrf_token %}
+                    <input type="hidden" name="accion" value="registrar">
+
+                    <div class="row">
+
+                        <!-- BÚSQUEDA DEL ESTUDIANTE -->
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">
+                                <strong>Buscar estudiante matriculado:</strong>
+                            </label>
+
+                            <div style="display:flex; gap:0; width:100%; align-items:stretch;">
+                                <select
+                                    class="form-select"
+                                    id="criterioBusquedaMatricula"
+                                    style="max-width:110px; border-radius:6px 0 0 6px !important;">
+                                    <option value="dni">DNI</option>
+                                    <option value="nombre">Nombre</option>
+                                </select>
+
+                                <input
+                                    type="text"
+                                    id="inputValorMatricula"
+                                    class="form-control"
+                                    placeholder="Ingrese el DNI o nombre del estudiante..."
+                                    style="flex:1; min-width:150px; border-radius:0 !important;"
+                                    autocomplete="off">
+
+                                <button
+                                    class="btn btn-dark"
+                                    type="button"
+                                    id="btnBuscarMatricula"
+                                    style="border-radius:0 6px 6px 0 !important; white-space:nowrap;">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    Buscar
+                                </button>
+                            </div>
+
+                            <div
+                                id="contenedorResultadoBusqueda"
+                                class="p-2 border rounded bg-light text-muted small mt-2">
+                                <i class="fa-solid fa-circle-info"></i>
+                                Busque y seleccione un estudiante.
+                            </div>
+
+                            <input
+                                type="hidden"
+                                id="id_matricula_seleccionada"
+                                name="fk_matricula"
+                                required>
+                        </div>
+
+                        <!-- PERIODO ACADÉMICO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="fk_periodos" class="form-label">
+                                Periodo académico
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="fk_periodos"
+                                name="fk_periodos"
+                                required>
+                                <option value="">Seleccione un periodo</option>
+                                {% for periodo in periodos %}
+                                <option value="{{ periodo.idperiodos }}">
+                                    {{ periodo.nom_periodo }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- CONCEPTO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="fk_concepto_pago" class="form-label">
+                                Concepto de pago
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="fk_concepto_pago"
+                                name="fk_concepto_pago"
+                                required>
+                                <option value="">Seleccione un concepto</option>
+                                {% for cp in conceptos %}
+                                <option value="{{ cp.idconcepto_pago }}">
+                                    {{ cp.concepto_pago }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- MONTO AUTOMÁTICO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="monto_pago" class="form-label">
+                                Monto de pago (S/)
+                            </label>
+
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                class="form-control"
+                                id="monto_pago"
+                                name="monto_pago"
+                                placeholder="Se determina según el concepto"
+                                required>
+
+                            <small class="text-muted" id="ayudaMontoPago">
+                                El monto se determinará según el periodo y el concepto seleccionado.
+                            </small>
+                        </div>
+
+                        <!-- COMPROBANTE -->
+                        <div class="col-md-6 mb-3">
+                            <label for="comprobante_nro" class="form-label">
+                                Número de comprobante / operación
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="comprobante_nro"
+                                name="comprobante_nro"
+                                maxlength="45"
+                                placeholder="Ej.: CH-98745"
+                                required>
+                        </div>
+
+                        <!-- MÉTODO DE PAGO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="fk_tipo_pago" class="form-label">
+                                Método / tipo de pago
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="fk_tipo_pago"
+                                name="fk_tipo_pago"
+                                required>
+                                <option value="">Seleccione un método</option>
+                                {% for tp in tipos_pago %}
+                                <option value="{{ tp.idtipo_pago }}">
+                                    {{ tp.tipo_pago }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- MES -->
+                        <div class="col-md-6 mb-3">
+                            <label for="mes_correspondiente" class="form-label">
+                                Mes correspondiente
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="mes_correspondiente"
+                                name="mes_correspondiente"
+                                disabled>
+                                <option value="">No aplica a matrícula</option>
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+
+                            <small class="text-muted" id="ayudaMesPago">
+                                El mes se habilitará al seleccionar Mensualidad.
+                            </small>
+                        </div>
+
+                        <!-- ESTADO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="estado_pago" class="form-label">
+                                Estado inicial del pago
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="estado_pago"
+                                name="estado_pago"
+                                required>
+                                <option value="pendiente" selected>Pendiente</option>
+                                <option value="validado">Validado</option>
+                                <option value="no validado">No validado</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <hr>
+
+                    <div class="text-end">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                            Cerrar
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="btn btn-primary"
+                            style="background-color:#ff6b00; border-color:#ff6b00;">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            Guardar pago
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: EDITAR PAGO -->
+<div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    Actualizar registro de pago
+                </h5>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Cerrar">
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <form method="POST" id="formEditarPago">
+                    {% csrf_token %}
+
+                    <input type="hidden" id="edit_id" name="edit_id">
+                    <input type="hidden" name="accion" value="editar">
+
+                    <div class="row">
+
+                        <!-- MATRÍCULA -->
+                        <div class="col-md-12 mb-3">
+                            <label for="edit_matricula" class="form-label">
+                                Estudiante / matrícula - deporte
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="edit_matricula"
+                                name="fk_matricula"
+                                required>
+                                {% for m in matriculas %}
+                                <option
+                                    value="{{ m.idmatriculas }}"
+                                    data-costo-matricula="{{ m.fk_turnos.fk_periodos.costo_matricula }}"
+                                    data-costo-mensualidad="{{ m.fk_turnos.fk_periodos.costo_mensualidad }}"
+                                    data-periodo-id="{{ m.fk_turnos.fk_periodos.idperiodos }}">
+                                    {{ m.fk_estudiantes.fk_personas.nombres }}
+                                    {{ m.fk_estudiantes.fk_personas.apellido_paterno }}
+                                    ({{ m.fk_turnos.fk_deportes.nom_deporte }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- PERIODO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_periodo" class="form-label">
+                                Periodo académico
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="edit_periodo"
+                                name="fk_periodos"
+                                required>
+                                <option value="">Seleccione un periodo</option>
+                                {% for periodo in periodos %}
+                                <option value="{{ periodo.idperiodos }}">
+                                    {{ periodo.nom_periodo }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- CONCEPTO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_concepto" class="form-label">
+                                Concepto de pago
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="edit_concepto"
+                                name="fk_concepto_pago"
+                                required>
+                                <option value="">Seleccione un concepto</option>
+                                {% for cp in conceptos %}
+                                <option value="{{ cp.idconcepto_pago }}">
+                                    {{ cp.concepto_pago }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- MONTO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_monto" class="form-label">
+                                Monto de pago (S/)
+                            </label>
+
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                class="form-control"
+                                id="edit_monto"
+                                name="monto_pago"
+                                required>
+
+                           <small class="text-muted" id="editAyudaMontoPago">
+                                El monto se determinará según el periodo y el concepto seleccionado.
+                            </small>
+                        </div>
+
+                        <!-- COMPROBANTE -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_comprobante" class="form-label">
+                                Número de comprobante / operación
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="edit_comprobante"
+                                name="comprobante_nro"
+                                maxlength="45"
+                                required>
+                        </div>
+
+                        <!-- MÉTODO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_tipo" class="form-label">
+                                Método / tipo de pago
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="edit_tipo"
+                                name="fk_tipo_pago"
+                                required>
+                                {% for tp in tipos_pago %}
+                                <option value="{{ tp.idtipo_pago }}">
+                                    {{ tp.tipo_pago }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- MES -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_mes" class="form-label">
+                                Mes correspondiente
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="edit_mes"
+                                name="mes_correspondiente"
+                                disabled>
+                                <option value="">No aplica a matrícula</option>
+                                <option value="1">Enero</option>
+                                <option value="2">Febrero</option>
+                                <option value="3">Marzo</option>
+                                <option value="4">Abril</option>
+                                <option value="5">Mayo</option>
+                                <option value="6">Junio</option>
+                                <option value="7">Julio</option>
+                                <option value="8">Agosto</option>
+                                <option value="9">Septiembre</option>
+                                <option value="10">Octubre</option>
+                                <option value="11">Noviembre</option>
+                                <option value="12">Diciembre</option>
+                            </select>
+
+                            <small class="text-muted" id="editAyudaMesPago">
+                                El mes se habilitará al seleccionar Mensualidad.
+                            </small>
+                        </div>
+
+                        <!-- ESTADO -->
+                        <div class="col-md-6 mb-3">
+                            <label for="edit_estado" class="form-label">
+                                Estado del pago
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="edit_estado"
+                                name="estado_pago"
+                                required>
+                                <option value="pendiente">Pendiente</option>
+                                <option value="validado">Validado</option>
+                                <option value="no validado">No validado</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <hr>
+
+                    <div class="text-end">
+                        <button
+                            type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            Actualizar registro
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MENSAJES DE DJANGO -->
+{% if messages %}
+<script type="application/json" id="django-messages">
+[
+    {% for message in messages %}
+    {
+        "tags": "{{ message.tags }}",
+        "texto": "{{ message|escapejs }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+]
+</script>
+{% endif %}
+
+<script src="{% static 'club/js/administradores/administrador-pagos-estudiantes.js' %}"></script>
+{% endblock %}
