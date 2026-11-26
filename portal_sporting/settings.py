@@ -30,8 +30,9 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "sportinghuaraz.org.pe",
     "www.sportinghuaraz.org.pe",
-    ".up.railway.app",
+    ".onrender.com",
 ]
+
 
 import dj_database_url
 
@@ -49,6 +50,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -149,9 +151,13 @@ STORAGES = {
     },
 }
 
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'              # NUEVO
+
 CSRF_TRUSTED_ORIGINS = [
     "https://sportinghuaraz.org.pe",
     "https://www.sportinghuaraz.org.pe",
+    "https://*.onrender.com",
 ]
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
