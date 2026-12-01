@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django import forms
+from django.apps import apps
 
 from . import models
 
@@ -42,8 +43,9 @@ class AuditoriasAdmin(admin.ModelAdmin):
     search_fields = ('usuario', 'tabla', 'accion', 'desc_accion')
     readonly_fields = ('usuario', 'tabla', 'accion', 'desc_accion', 'fecha')
 
-    def has_add_permission(self, request):
-        return False
+    def get_readonly_fields(self, request, obj=None):
+        # Permite cargar auditorías históricas; los registros existentes siguen protegidos.
+        return () if obj is None else self.readonly_fields
 
     def has_change_permission(self, request, obj=None):
         return False
@@ -54,3 +56,9 @@ admin.site.register(models.Categorias)
 admin.site.register(models.ConceptoPago)
 admin.site.register(models.EstadoAsistencias)
 admin.site.register(models.TipoPago)
+
+# El superadmin puede crear y mantener registros de todas las tablas del club.
+# Los modelos que ya tienen formularios o permisos especiales conservan esa configuración.
+for modelo in apps.get_app_config('club').get_models():
+    if not modelo._meta.proxy and not modelo._meta.swapped and not admin.site.is_registered(modelo):
+        admin.site.register(modelo)

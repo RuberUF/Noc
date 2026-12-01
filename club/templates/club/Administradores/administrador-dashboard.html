@@ -6,7 +6,6 @@
 {% block activo_dashboard %}activo{% endblock %}
 
 {% block contenido %}
-<div id="dashboardPDF">
 <div class="encabezado-pagina">
     <h1>Panel de Control (Dashboard)</h1>
     <p style="color: #64748b;">Resumen operacional y financiero en tiempo real del club.</p>
@@ -16,7 +15,21 @@
         <button class="btn btn-danger" id="exportarDashboardPdf" type="button"><i class="fa-solid fa-file-pdf"></i> Descargar dashboard PDF</button>
     </div>
 </div>
-<style>.acciones-exportacion{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}.acciones-exportacion .btn{min-height:44px;padding:10px 16px;border-radius:9px;font-weight:600;display:inline-flex;align-items:center;gap:9px}@media print{.pdf-exclude{display:none!important}#dashboardPDF{width:100%}}</style>
+<style>
+.acciones-exportacion{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}.acciones-exportacion .btn{min-height:44px;padding:10px 16px;border-radius:9px;font-weight:600;display:inline-flex;align-items:center;gap:9px}
+.reporte-pdf{display:none;background:#fff;color:#172033;width:1000px;max-width:1000px;box-sizing:border-box;padding:34px;font-family:Arial,sans-serif;overflow-wrap:anywhere}
+.reporte-pdf .reporte-cabecera{display:flex;justify-content:space-between;align-items:center;border-bottom:5px solid #d71920;padding-bottom:22px;margin-bottom:24px}
+.reporte-pdf .reporte-marca{display:flex;align-items:center;gap:18px}.reporte-pdf .reporte-logo{width:82px;height:82px;object-fit:contain}
+.reporte-pdf h1{font-size:30px;line-height:1.15;margin:0;color:#102a43}.reporte-pdf .reporte-subtitulo{color:#60758b;margin:7px 0 0;font-size:14px}
+.reporte-pdf .reporte-fecha{text-align:right;color:#526579;font-size:13px}.reporte-pdf .reporte-fecha strong{display:block;color:#102a43;font-size:15px;margin-top:5px}
+.reporte-pdf .reporte-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}
+.reporte-pdf .reporte-kpi{border:1px solid #d9e2ec;border-top:4px solid #d71920;border-radius:8px;padding:15px 17px;background:#f8fafc}
+.reporte-pdf .reporte-kpi span{display:block;color:#60758b;font-size:11px;text-transform:uppercase;letter-spacing:.5px}.reporte-pdf .reporte-kpi strong{display:block;color:#102a43;font-size:22px;margin-top:7px}
+.reporte-pdf .reporte-seccion{margin-top:24px;break-inside:avoid}.reporte-pdf .reporte-seccion h2{font-size:18px;color:#102a43;margin:0 0 10px;border-left:4px solid #d71920;padding-left:10px}
+.reporte-pdf table{width:100%;max-width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}.reporte-pdf th{background:#17365d;color:#fff;text-align:left;padding:8px 9px;overflow-wrap:anywhere}.reporte-pdf td{border:1px solid #d9e2ec;padding:7px 9px;overflow-wrap:anywhere}.reporte-pdf tbody tr:nth-child(even){background:#f1f5f9}.reporte-pdf .numero{text-align:right;font-variant-numeric:tabular-nums}
+.reporte-pdf .reporte-nota{color:#60758b;font-size:11px;margin-top:8px}.reporte-pdf .reporte-pie{border-top:1px solid #d9e2ec;margin-top:24px;padding-top:10px;color:#60758b;font-size:10px;display:flex;justify-content:space-between}
+@media print{.pdf-exclude{display:none!important}body.imprimiendo-reporte *{visibility:hidden!important}body.imprimiendo-reporte #reportePDF,body.imprimiendo-reporte #reportePDF *{visibility:visible!important}body.imprimiendo-reporte #reportePDF{display:block!important;position:absolute;left:0;top:0;width:100%;padding:24px}}
+</style>
 
 <!-- SECCIÓN DE TARJETAS INDICADORAS -->
 <div class="row mb-4">
@@ -109,7 +122,53 @@
     </div>
 </div>
 
-</div>
+<section id="reportePDF" class="reporte-pdf" aria-hidden="true">
+    <header class="reporte-cabecera">
+        <div class="reporte-marca">
+            <img class="reporte-logo" src="{% static 'club/imagenes/logosporting.png' %}" alt="Sporting Club Huaraz">
+            <div><h1>Reporte ejecutivo del club</h1><p class="reporte-subtitulo">Resumen financiero y operativo · Sporting Club Huaraz</p></div>
+        </div>
+        <div class="reporte-fecha">Periodo financiero<strong>Año {{ anio_reporte }}</strong><span>Generado el {{ fecha_reporte }}</span></div>
+    </header>
+
+    <div class="reporte-kpis">
+        <div class="reporte-kpi"><span>Estudiantes registrados</span><strong>{{ total_alumnos }}</strong></div>
+        <div class="reporte-kpi"><span>Entrenadores</span><strong>{{ total_entrenadores }}</strong></div>
+        <div class="reporte-kpi"><span>Ingresos acumulados</span><strong>S/ {{ total_ingresos|floatformat:2 }}</strong></div>
+        <div class="reporte-kpi"><span>Egresos acumulados</span><strong>S/ {{ total_egresos|floatformat:2 }}</strong></div>
+    </div>
+
+    <div class="reporte-kpis">
+        <div class="reporte-kpi"><span>Matrículas vigentes</span><strong>{{ matriculados_vigentes }}</strong></div>
+        <div class="reporte-kpi"><span>Sin matrícula vigente</span><strong>{{ porcentaje_sin_matricula }}%</strong></div>
+        <div class="reporte-kpi"><span>Balance acumulado</span><strong>S/ {{ balance_neto|floatformat:2 }}</strong></div>
+        <div class="reporte-kpi"><span>Deportes con matrícula</span><strong>{{ filas_deportes|length }}</strong></div>
+    </div>
+
+    <div class="reporte-seccion">
+        <h2>Flujo financiero mensual · {{ anio_reporte }}</h2>
+        <table>
+            <thead><tr><th>Mes</th><th class="numero">Ingresos (S/)</th><th class="numero">Egresos (S/)</th><th class="numero">Balance (S/)</th></tr></thead>
+            <tbody>
+                {% for fila in filas_financieras %}
+                <tr><td>{{ fila.mes }}</td><td class="numero">{{ fila.ingresos|floatformat:2 }}</td><td class="numero">{{ fila.egresos|floatformat:2 }}</td><td class="numero">{{ fila.balance|floatformat:2 }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <p class="reporte-nota">El flujo mensual considera pagos registrados durante {{ anio_reporte }}. Los indicadores acumulados incluyen todos los registros disponibles.</p>
+    </div>
+
+    <div class="reporte-seccion">
+        <h2>Estudiantes por deporte</h2>
+        <table>
+            <thead><tr><th>Deporte</th><th class="numero">Estudiantes matriculados</th></tr></thead>
+            <tbody>
+                {% for fila in filas_deportes %}<tr><td>{{ fila.nombre }}</td><td class="numero">{{ fila.cantidad }}</td></tr>{% empty %}<tr><td colspan="2">No hay matrículas registradas.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <footer class="reporte-pie"><span>Documento generado desde el panel administrativo</span><span>Sporting Club Huaraz · {{ fecha_reporte }}</span></footer>
+</section>
 
 <!-- PASAR LOS DATOS DE DJANGO A VARIABLES GLOBALES SE GESTIONA AQUÍ -->
 <script>
@@ -129,9 +188,16 @@
 <script src="{% static 'club/js/administradores/administrador-dashboard.js' %}"></script>
 <script>
 document.getElementById('exportarDashboardPdf')?.addEventListener('click',()=>{
-    if(typeof html2pdf==='undefined'){window.print();return;}
-    const options={margin:[8,8,10,8],filename:'dashboard-sporting-club.pdf',image:{type:'jpeg',quality:.96},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}};
-    html2pdf().set(options).from(document.getElementById('dashboardPDF')).save();
+    const reporte=document.getElementById('reportePDF');
+    reporte.style.display='block';
+    if(typeof html2pdf==='undefined'){
+        document.body.classList.add('imprimiendo-reporte');
+        window.onafterprint=()=>{document.body.classList.remove('imprimiendo-reporte');reporte.style.display='none';};
+        window.print();
+        return;
+    }
+    const options={margin:[10,10,12,10],filename:'reporte-ejecutivo-sporting-club-{{ anio_reporte }}.pdf',image:{type:'jpeg',quality:.97},html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'landscape'},pagebreak:{mode:['css','legacy']}};
+    html2pdf().set(options).from(reporte).save().then(()=>{reporte.style.display='none';},()=>{reporte.style.display='none';});
 });
 </script>
 {% endblock %}

@@ -2,7 +2,9 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.http import JsonResponse
 from django.http import HttpResponse
-import csv
+import io
+import zipfile
+from xml.sax.saxutils import escape
 from django.core.files.storage import default_storage
 from django.db.models import Q
 from datetime import datetime, date, timedelta
@@ -25,25 +27,142 @@ INTENTOS_MAXIMOS = 3
 TIEMPO_BLOQUEO = 180  # 3 minutos en segundos
 
 
+def _columna_excel(numero):
+    letras = ''
+    while numero:
+        numero, resto = divmod(numero - 1, 26)
+        letras = chr(65 + resto) + letras
+    return letras
+
+
+def _crear_excel_reporte(titulo, encabezados, filas, nombre_archivo):
+    """Crea un .xlsx con título, tabla con bordes, filtro y encabezado fijo."""
+    cantidad_columnas = len(encabezados)
+    ultima_columna = _columna_excel(cantidad_columnas)
+    ultima_fila = 4 + len(filas)
+
+    def celda_texto(columna, fila, valor, estilo=0):
+        referencia = f'{_columna_excel(columna)}{fila}'
+        texto = escape('' if valor is None else str(valor))
+        return f'<c r="{referencia}" s="{estilo}" t="inlineStr"><is><t xml:space="preserve">{texto}</t></is></c>'
+
+    fecha_generacion = date.today().strftime('%d/%m/%Y')
+    filas_xml = [
+        f'<row r="1" ht="30" customHeight="1">{celda_texto(1, 1, titulo, 1)}</row>',
+        f'<row r="2" ht="22" customHeight="1">{celda_texto(1, 2, f"Generado el {fecha_generacion}", 2)}</row>',
+        '<row r="3"/>',
+        f'<row r="4">{"".join(celda_texto(i, 4, nombre, 3) for i, nombre in enumerate(encabezados, 1))}</row>',
+    ]
+    for numero_fila, fila in enumerate(filas, start=5):
+        celdas = ''.join(celda_texto(i, numero_fila, valor, 4) for i, valor in enumerate(fila, 1))
+        filas_xml.append(f'<row r="{numero_fila}">{celdas}</row>')
+
+    columnas_xml = ''.join(
+        f'<col min="{i}" max="{i}" width="{max(14, min(34, len(str(nombre)) + 5))}" customWidth="1"/>'
+        for i, nombre in enumerate(encabezados, 1)
+    )
+    tabla_columnas = ''.join(
+        f'<tableColumn id="{i}" name="{escape(str(nombre), {chr(34): "&quot;"})}"/>'
+        for i, nombre in enumerate(encabezados, 1)
+    )
+    tabla = (
+        f'<table xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" id="1" '
+        f'name="TablaReporte" displayName="TablaReporte" ref="A4:{ultima_columna}{ultima_fila}" '
+        f'totalsRowShown="0"><autoFilter ref="A4:{ultima_columna}{ultima_fila}"/>'
+        f'<tableColumns count="{cantidad_columnas}">{tabla_columnas}</tableColumns>'
+        '<tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" '
+        'showRowStripes="1" showColumnStripes="0"/></table>'
+    )
+    archivos = {
+        '[Content_Types].xml': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/tables/table1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"/></Types>''',
+        '_rels/.rels': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>''',
+        'xl/workbook.xml': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Reporte" sheetId="1" r:id="rId1"/></sheets></workbook>''',
+        'xl/_rels/workbook.xml.rels': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>''',
+        'xl/styles.xml': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="18"/><name val="Calibri"/></font><font><i/><color rgb="FF64748B"/><sz val="10"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF17365D"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F0F8"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" applyFont="1" applyFill="1" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" applyFont="1" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" xfId="0"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>''',
+        'xl/worksheets/sheet1.xml': f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="A1:{ultima_columna}{ultima_fila}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>{columnas_xml}</cols><sheetData>{''.join(filas_xml)}</sheetData><mergeCells count="2"><mergeCell ref="A1:{ultima_columna}1"/><mergeCell ref="A2:{ultima_columna}2"/></mergeCells><tableParts count="1"><tablePart r:id="rId1"/></tableParts></worksheet>''',
+        'xl/worksheets/_rels/sheet1.xml.rels': '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/table" Target="../tables/table1.xml"/></Relationships>''',
+        'xl/tables/table1.xml': tabla,
+    }
+    salida = io.BytesIO()
+    with zipfile.ZipFile(salida, 'w', zipfile.ZIP_DEFLATED) as libro:
+        for ruta, contenido in archivos.items():
+            libro.writestr(ruta, contenido.encode('utf-8'))
+    response = HttpResponse(salida.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
+    return response
+
+
 def exportar_reporte(request):
     if 'usuario_id' not in request.session or request.session.get('usuario_rol') != 'administrativo':
         return redirect('login')
     reporte = request.GET.get('tipo', 'matriculas')
-    response = HttpResponse(content_type='text/csv; charset=utf-8')
-    response['Content-Disposition'] = f'attachment; filename="reporte_{reporte}.csv"'
-    response.write('\ufeff')
-    writer = csv.writer(response, delimiter=';')
     if reporte == 'pagos':
-        writer.writerow(['Estudiante', 'Deporte', 'Periodo', 'Concepto', 'Mes', 'Monto', 'Fecha', 'Estado'])
-        for p in models.PagoEstudiantes.objects.select_related('fk_matriculas__fk_estudiantes__fk_personas','fk_matriculas__fk_turnos__fk_deportes','fk_matriculas__fk_turnos__fk_periodos','fk_concepto_pago'):
-            persona = p.fk_matriculas.fk_estudiantes.fk_personas
-            writer.writerow([f'{persona.nombres} {persona.apellido_paterno}', p.fk_matriculas.fk_turnos.fk_deportes, p.fk_matriculas.fk_turnos.fk_periodos, p.fk_concepto_pago, p.mes_correspondiente or '', p.monto_pago, p.fecha_pago, p.estado_pago])
+        encabezados = ['Estudiante', 'Deporte', 'Periodo', 'Concepto', 'Mes', 'Monto', 'Fecha', 'Estado']
+        filas = []
+        pagos = models.PagoEstudiantes.objects.values(
+            'fk_matriculas__fk_estudiantes__fk_personas__nombres',
+            'fk_matriculas__fk_estudiantes__fk_personas__apellido_paterno',
+            'fk_matriculas__fk_turnos__fk_deportes__nom_deporte',
+            'fk_matriculas__fk_turnos__fk_periodos__nom_periodo',
+            'fk_concepto_pago__concepto_pago', 'mes_correspondiente',
+            'monto_pago', 'fecha_pago', 'estado_pago',
+        )
+        for pago in pagos:
+            estudiante = ' '.join(filter(None, [
+                pago['fk_matriculas__fk_estudiantes__fk_personas__nombres'],
+                pago['fk_matriculas__fk_estudiantes__fk_personas__apellido_paterno'],
+            ]))
+            fecha_pago = pago['fecha_pago']
+            filas.append([
+                estudiante,
+                pago['fk_matriculas__fk_turnos__fk_deportes__nom_deporte'] or '',
+                pago['fk_matriculas__fk_turnos__fk_periodos__nom_periodo'] or '',
+                pago['fk_concepto_pago__concepto_pago'] or '',
+                pago['mes_correspondiente'] or '',
+                f'S/ {pago["monto_pago"]:.2f}',
+                fecha_pago.strftime('%d/%m/%Y %H:%M') if fecha_pago else '',
+                pago['estado_pago'],
+            ])
+        return _crear_excel_reporte('Reporte de pagos', encabezados, filas, 'reporte_pagos.xlsx')
     else:
-        writer.writerow(['DNI', 'Estudiante', 'Deporte', 'Periodo', 'Turno', 'Fecha matrícula', 'Estado', 'Monto'])
-        for m in models.Matriculas.objects.select_related('fk_estudiantes__fk_personas','fk_turnos__fk_deportes','fk_turnos__fk_periodos'):
-            persona = m.fk_estudiantes.fk_personas
-            writer.writerow([persona.dni, f'{persona.nombres} {persona.apellido_paterno} {persona.apellido_materno}', m.fk_turnos.fk_deportes, m.fk_turnos.fk_periodos, m.fk_turnos.nom_turno, m.fecha_matricula, m.estado_actual, m.monto_total])
-    return response
+        encabezados = ['DNI', 'Estudiante', 'Deporte', 'Periodo', 'Turno', 'Fecha matrícula', 'Estado', 'Monto']
+        filas = []
+        matriculas = models.Matriculas.objects.values(
+            'fk_estudiantes__fk_personas__dni',
+            'fk_estudiantes__fk_personas__nombres',
+            'fk_estudiantes__fk_personas__apellido_paterno',
+            'fk_estudiantes__fk_personas__apellido_materno',
+            'fk_turnos__fk_deportes__nom_deporte',
+            'fk_turnos__fk_periodos__nom_periodo',
+            'fk_turnos__fk_periodos__fecha_fin',
+            'fk_turnos__nom_turno', 'fecha_matricula',
+            'estado_matricula', 'monto_total',
+        )
+        hoy = date.today()
+        for matricula in matriculas:
+            nombre = ' '.join(filter(None, [
+                matricula['fk_estudiantes__fk_personas__nombres'],
+                matricula['fk_estudiantes__fk_personas__apellido_paterno'],
+                matricula['fk_estudiantes__fk_personas__apellido_materno'],
+            ]))
+            fecha_fin = matricula['fk_turnos__fk_periodos__fecha_fin']
+            estado = 'periodo finalizado' if fecha_fin and fecha_fin < hoy else (matricula['estado_matricula'] or 'no validado')
+            filas.append([
+                matricula['fk_estudiantes__fk_personas__dni'], nombre,
+                matricula['fk_turnos__fk_deportes__nom_deporte'] or '',
+                matricula['fk_turnos__fk_periodos__nom_periodo'] or '',
+                matricula['fk_turnos__nom_turno'] or '',
+                matricula['fecha_matricula'].strftime('%d/%m/%Y'),
+                estado, f'S/ {matricula["monto_total"]:.2f}',
+            ])
+        return _crear_excel_reporte('Reporte de matrículas', encabezados, filas, 'reporte_matriculas.xlsx')
 from django.views.decorators.cache import never_cache
 
 @never_cache
@@ -183,10 +302,10 @@ def admin_dashboard(request):
     # 2. DATOS PARA GRÁFICO: Balance Mensual
     # ==========================================
     # Corregido también aquí para el gráfico de barras
-    ingresos_por_mes = models.PagoEstudiantes.objects.annotate(mes=ExtractMonth('fecha_pago'))\
+    ingresos_por_mes = models.PagoEstudiantes.objects.filter(fecha_pago__year=hoy_local.year).annotate(mes=ExtractMonth('fecha_pago'))\
         .values('mes').annotate(total=Sum('monto_pago')).order_by('mes')
         
-    egresos_por_mes = models.EntrenadoresPagos.objects.annotate(mes=ExtractMonth('fecha_pago'))\
+    egresos_por_mes = models.EntrenadoresPagos.objects.filter(fecha_pago__year=hoy_local.year).annotate(mes=ExtractMonth('fecha_pago'))\
         .values('mes').annotate(total=Sum('monto_pago')).order_by('mes')
 
     # Mapeo de meses en español
@@ -207,30 +326,19 @@ def admin_dashboard(request):
     # ==========================================
     # 3. DATOS PARA GRÁFICO: Alumnos por Deporte
     # ==========================================
-    # 1. Obtenemos cuántas veces se repite cada matrícula en los estudiantes
-    conteos_matricula = models.Estudiantes.objects.values('matriculas')\
-        .annotate(num_alumnos=Count('idestudiantes'))
-
-    # 2. Traemos la información del deporte viajando a través de fk_turnos
-    # Cambiado a 'fk_turnos__fk_deportes__nom_deporte' según las opciones de tu modelo Matriculas
-    matriculas_info = models.Matriculas.objects.values('idmatriculas', 'fk_turnos__fk_deportes__nom_deporte')
-    
-    # Creamos el mapa rápido de: id_matricula -> nombre_deporte
-    mapa_deportes = {m['idmatriculas']: m['fk_turnos__fk_deportes__nom_deporte'] for m in matriculas_info if m['fk_turnos__fk_deportes__nom_deporte']}
-
-    # 3. Consolidamos los datos sumando los alumnos por el nombre del deporte
-    conteo_final_deportes = {}
-    for item in conteos_matricula:
-        id_mat = item['matriculas']
-        total_alumnos_mat = item['num_alumnos']
-        
-        nombre_deporte = mapa_deportes.get(id_mat)
-        if nombre_deporte:
-            conteo_final_deportes[nombre_deporte] = conteo_final_deportes.get(nombre_deporte, 0) + total_alumnos_mat
-
-    # 4. Separamos las claves y valores para los arreglos que usará Chart.js
-    labels_deportes = list(conteo_final_deportes.keys())
-    cantidades_deportes = list(conteo_final_deportes.values())
+    alumnos_por_deporte = models.Matriculas.objects.values(
+        'fk_turnos__fk_deportes__nom_deporte'
+    ).annotate(num_alumnos=Count('fk_estudiantes', distinct=True)).order_by('fk_turnos__fk_deportes__nom_deporte')
+    filas_deportes = [
+        {'nombre': item['fk_turnos__fk_deportes__nom_deporte'] or 'Sin deporte', 'cantidad': item['num_alumnos']}
+        for item in alumnos_por_deporte
+    ]
+    labels_deportes = [item['nombre'] for item in filas_deportes]
+    cantidades_deportes = [item['cantidad'] for item in filas_deportes]
+    filas_financieras = [
+        {'mes': meses_nombre[i], 'ingresos': datos_ingresos[i], 'egresos': datos_egresos[i], 'balance': datos_ingresos[i] - datos_egresos[i]}
+        for i in range(12)
+    ]
 
     contexto = {
         'total_alumnos': total_alumnos,
@@ -238,6 +346,10 @@ def admin_dashboard(request):
         'total_ingresos': total_ingresos,
         'total_egresos': total_egresos,
         'balance_neto': balance_neto,
+        'anio_reporte': hoy_local.year,
+        'fecha_reporte': hoy_local.strftime('%d/%m/%Y'),
+        'filas_financieras': filas_financieras,
+        'filas_deportes': filas_deportes,
         'matriculados_vigentes': matriculados_vigentes,
         'porcentaje_sin_matricula': porcentaje_sin_matricula,
         # Convertimos a JSON para que JavaScript los lea sin problemas
@@ -2104,30 +2216,13 @@ def buscar_material_deporte(request):
 
     return JsonResponse(datos, safe=False)
 
-def _validar_ventana_asistencia(turno, fecha_texto):
-    fecha_clase = datetime.strptime(fecha_texto, '%Y-%m-%d').date()
-    ahora = datetime.now()
-    if fecha_clase != ahora.date():
-        raise ValueError('La asistencia solo se registra el día de la clase.')
-    dias = (turno.dias_turno or '').lower()
-    dia_actual = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'][fecha_clase.weekday()]
-    if dias and dia_actual not in dias:
-        raise ValueError('El turno seleccionado no tiene clase hoy.')
-    if not (turno.horario_inic <= ahora.time().replace(tzinfo=None) <= turno.horario_fin):
-        raise ValueError('El registro solo está habilitado durante el horario de la clase.')
-
-
 def asistencia_entrenadores(request):
-    if 'usuario_id' not in request.session:
+    if 'usuario_id' not in request.session or request.session.get('usuario_rol') != 'administrativo':
         messages.warning(request, "Debes iniciar sesión para ver esta sección.")
         return redirect('login')
 
     if request.method == 'POST':
         accion = request.POST.get('accion')
-
-        if accion in ('editar', 'eliminar'):
-            messages.error(request, 'Las asistencias cerradas no se pueden editar ni eliminar.')
-            return redirect('modulo_asistencia_entrenadores')
 
         try:
             # ======================
@@ -2136,40 +2231,30 @@ def asistencia_entrenadores(request):
             if accion == 'registrar_lista':
                 fecha = request.POST['fecha_asistencia']
                 turno_id = request.POST['fk_turnos']
-                _validar_ventana_asistencia(models.Turnos.objects.get(pk=turno_id), fecha)
                 entradas = json.loads(request.POST['entradas'])
 
                 creados = 0
-                omitidos = 0
+                actualizados = 0
 
                 for entrada in entradas:
                     entrenador_id = entrada['fk_entrenadores']
 
-                    # Evita duplicar: mismo entrenador, mismo turno, misma fecha
-                    if models.Asistencias.objects.filter(
-                        fk_entrenadores=entrenador_id,
-                        fk_turnos=turno_id,
-                        fecha_asistencia=fecha
-                    ).exists():
-                        omitidos += 1
-                        continue
-
-                    models.Asistencias.objects.create(
-                        fecha_asistencia=fecha,
-                        hora_asistencia=timezone.now().time(),
-                        fk_estado_asistencias_id=entrada['fk_estado_asistencias'],
+                    _, creado = models.Asistencias.objects.update_or_create(
                         fk_entrenadores_id=entrenador_id,
-                        fk_estudiantes=None,
                         fk_turnos_id=turno_id,
-                        rendimiento=entrada.get('rendimiento', ''),
-                        observacion=entrada.get('observacion', ''),
+                        fecha_asistencia=fecha,
+                        defaults={
+                            'hora_asistencia': timezone.now().time(),
+                            'fk_estado_asistencias_id': entrada['fk_estado_asistencias'],
+                            'fk_estudiantes': None,
+                            'rendimiento': entrada.get('rendimiento', ''),
+                            'observacion': entrada.get('observacion', ''),
+                        },
                     )
-                    creados += 1
+                    creados += int(creado)
+                    actualizados += int(not creado)
 
-                if omitidos > 0:
-                    messages.warning(request, f"Se registraron {creados} asistencias. {omitidos} ya existían para esa fecha y turno.")
-                else:
-                    messages.success(request, f"Se registraron {creados} asistencias correctamente.")
+                messages.success(request, f"Se registraron {creados} asistencias y se actualizaron {actualizados}.")
                 return redirect('modulo_asistencia_entrenadores')
 
             # ======================
@@ -2271,16 +2356,12 @@ def buscar_asistencia_entrenadores(request):
     return JsonResponse(datos, safe=False)
 
 def asistencia_estudiantes(request):
-    if 'usuario_id' not in request.session:
+    if 'usuario_id' not in request.session or request.session.get('usuario_rol') != 'administrativo':
         messages.warning(request, "Debes iniciar sesión para ver esta sección.")
         return redirect('login')
 
     if request.method == 'POST':
         accion = request.POST.get('accion')
-
-        if accion in ('editar', 'eliminar'):
-            messages.error(request, 'Las asistencias cerradas no se pueden editar ni eliminar.')
-            return redirect('modulo_asistencia_estudiantes')
 
         try:
             # ======================
@@ -2289,39 +2370,30 @@ def asistencia_estudiantes(request):
             if accion == 'registrar_lista':
                 fecha = request.POST['fecha_asistencia']
                 turno_id = request.POST['fk_turnos']
-                _validar_ventana_asistencia(models.Turnos.objects.get(pk=turno_id), fecha)
                 entradas = json.loads(request.POST['entradas'])
 
                 creados = 0
-                omitidos = 0
+                actualizados = 0
 
                 for entrada in entradas:
                     estudiante_id = entrada['fk_estudiantes']
 
-                    if models.Asistencias.objects.filter(
-                        fk_estudiantes=estudiante_id,
-                        fk_turnos=turno_id,
-                        fecha_asistencia=fecha
-                    ).exists():
-                        omitidos += 1
-                        continue
-
-                    models.Asistencias.objects.create(
-                        fecha_asistencia=fecha,
-                        hora_asistencia=timezone.now().time(),
-                        fk_estado_asistencias_id=entrada['fk_estado_asistencias'],
+                    _, creado = models.Asistencias.objects.update_or_create(
                         fk_estudiantes_id=estudiante_id,
-                        fk_entrenadores=None,
                         fk_turnos_id=turno_id,
-                        rendimiento=entrada.get('rendimiento', ''),
-                        observacion=entrada.get('observacion', ''),
+                        fecha_asistencia=fecha,
+                        defaults={
+                            'hora_asistencia': timezone.now().time(),
+                            'fk_estado_asistencias_id': entrada['fk_estado_asistencias'],
+                            'fk_entrenadores': None,
+                            'rendimiento': entrada.get('rendimiento', ''),
+                            'observacion': entrada.get('observacion', ''),
+                        },
                     )
-                    creados += 1
+                    creados += int(creado)
+                    actualizados += int(not creado)
 
-                if omitidos > 0:
-                    messages.warning(request, f"Se registraron {creados} asistencias. {omitidos} ya existían para esa fecha y turno.")
-                else:
-                    messages.success(request, f"Se registraron {creados} asistencias correctamente.")
+                messages.success(request, f"Se registraron {creados} asistencias y se actualizaron {actualizados}.")
                 return redirect('modulo_asistencia_estudiantes')
 
             # ======================
